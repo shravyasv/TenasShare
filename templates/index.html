@@ -1,40 +1,47 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TenasShare - Share Food, Share Hope</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
+{% extends "base.html" %}
 
-    <header>
-        <h1>🍲 TenasShare</h1>
-        <p>Share Food, Share Hope</p>
+{% block title %}Home | TenasShare{% endblock %}
 
-        <nav>
-            <a href="{{ url_for('index') }}">Home</a>
-            <a href="{{ url_for('login') }}">Login</a>
-            <a href="{{ url_for('register') }}">Register</a>
-        </nav>
-    </header>
+{% block content %}
 
-    <main class="hero">
-        <h2>Don't Waste Food. Share It.</h2>
+<section class="hero">
+
+    <div class="hero-content">
+
+        <span class="hero-tag">Together against food waste 🌱</span>
+
+        <h1>Don't Waste Food.<br>Share <span>Hope.</span></h1>
+
         <p>
             Connect people who have surplus food with those who need it.
-            Every meal shared makes a difference.
+            Every meal shared makes a difference. Join TenasShare
+            and turn extra food into someone's happiness.
         </p>
 
         <div class="hero-buttons">
-            <a href="{{ url_for('register') }}" class="btn">Get Started</a>
-            <a href="{{ url_for('login') }}" class="btn">Login</a>
+
+            <a href="{{ url_for('register') }}" class="btn btn-primary">
+                Get Started →
+            </a>
+
+            <a href="{{ url_for('login') }}" class="btn btn-secondary">
+                Login
+            </a>
+
         </div>
-    </main>
 
-    <footer>
-        <p>© 2026 TenasShare | Together, we can reduce food waste.</p>
-    </footer>
+    </div>
 
-</body>
-</html>
+
+    <div class="hero-image">
+
+        <img
+            src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=85"
+            alt="Freshly prepared food ready to be shared"
+        >
+
+    </div>
+
+</section>
+
+{% endblock %}
