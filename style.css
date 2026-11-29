@@ -120,3 +120,471 @@
         padding: 15px;
     }
 }
+/* ===== TENASSHARE HOMEPAGE ===== */
+
+.hero {
+    min-height: 80vh;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 40px;
+    padding: 60px 8%;
+    background: #f8f7f2;
+}
+
+.hero-content {
+    max-width: 580px;
+    animation: fadeInUp 0.9s ease;
+}
+
+.hero-content h1 {
+    font-size: clamp(38px, 5vw, 64px);
+    line-height: 1.12;
+    color: #174d32;
+    margin-bottom: 20px;
+}
+
+.hero-content p {
+    font-size: 17px;
+    line-height: 1.8;
+    color: #5c665f;
+    margin-bottom: 30px;
+}
+
+/* ===== BUTTONS ===== */
+
+.hero-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 26px;
+    border-radius: 12px;
+    text-decoration: none;
+    font-weight: 600;
+    border: 2px solid transparent;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.btn-primary {
+    background: #2e7d32;
+    color: white;
+}
+
+.btn-primary:hover {
+    background: #174d32;
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(23, 77, 50, 0.22);
+}
+
+.btn-secondary {
+    background: white;
+    color: #174d32;
+    border-color: #2e7d32;
+}
+
+.btn-secondary:hover {
+    background: #eaf3e9;
+    transform: translateY(-4px);
+}
+
+/* ===== HERO IMAGE ===== */
+
+.hero-image {
+    flex: 1;
+    max-width: 550px;
+    animation: floatImage 4s ease-in-out infinite;
+}
+
+.hero-image img {
+    width: 100%;
+    height: 420px;
+    object-fit: cover;
+    border-radius: 28px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.12);
+    transition: transform 0.4s ease;
+}
+
+.hero-image img:hover {
+    transform: scale(1.03);
+}
+
+/* ===== ANIMATIONS ===== */
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes floatImage {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+/* ===== MOBILE RESPONSIVE ===== */
+
+@media (max-width: 850px) {
+    .hero {
+        flex-direction: column;
+        text-align: center;
+        padding: 45px 6%;
+    }
+
+    .hero-buttons {
+        justify-content: center;
+    }
+
+    .hero-image {
+        max-width: 100%;
+        width: 100%;
+    }
+
+    .hero-image img {
+        height: 300px;
+    }
+}
+
+@media (max-width: 480px) {
+    .hero-content h1 {
+        font-size: 38px;
+    }
+
+    .hero-content p {
+        font-size: 15px;
+    }
+
+    .btn {
+        width: 100%;
+    }
+}
+/* ===== TENASSHARE NAVBAR ===== */
+
+.navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 7%;
+    background: #ffffff;
+    border-bottom: 1px solid #e8eee8;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.logo {
+    font-size: 26px;
+    font-weight: 800;
+    color: #1b5e35;
+    text-decoration: none;
+    letter-spacing: -0.5px;
+    transition: 0.3s ease;
+}
+
+.logo:hover {
+    transform: scale(1.04);
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    flex-wrap: wrap;
+}
+
+.nav-links a {
+    color: #343b35;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 500;
+    transition: color 0.25s ease, transform 0.25s ease;
+}
+
+.nav-links a:hover {
+    color: #2e7d32;
+    transform: translateY(-2px);
+}
+
+.register-btn {
+    background: #2e7d32;
+    color: #ffffff !important;
+    padding: 10px 20px;
+    border-radius: 10px;
+    transition: 0.3s ease;
+}
+
+.register-btn:hover {
+    background: #174d32;
+    box-shadow: 0 5px 14px rgba(46, 125, 50, 0.2);
+    transform: translateY(-2px);
+}
+
+/* ===== LOGOUT BUTTON ===== */
+
+.logout-form {
+    margin: 0;
+}
+
+.logout-btn {
+    background: transparent;
+    border: 1px solid #d7e4d8;
+    padding: 9px 18px;
+    border-radius: 10px;
+    color: #344438;
+    font-size: 15px;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.logout-btn:hover {
+    background: #fff1f0;
+    color: #c0392b;
+    border-color: #efc5c1;
+    transform: translateY(-2px);
+}
+
+/* ===== MOBILE NAVBAR ===== */
+
+@media (max-width: 700px) {
+    .navbar {
+        flex-direction: column;
+        padding: 16px 5%;
+    }
+
+    .nav-links {
+        justify-content: center;
+        gap: 15px;
+    }
+
+    .nav-links a,
+    .logout-btn {
+        font-size: 14px;
+    }
+}
+/* ==========================
+   TENASSHARE HOMEPAGE
+========================== */
+
+.hero {
+    min-height: 78vh;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 50px;
+    padding: 65px 8%;
+    background: #f8f7f2;
+    overflow: hidden;
+}
+
+.hero-content {
+    max-width: 600px;
+    animation: heroEntrance 0.8s ease both;
+}
+
+.hero-tag {
+    display: inline-block;
+    padding: 9px 15px;
+    background: #e5f1e5;
+    color: #28663b;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 22px;
+}
+
+.hero-content h1 {
+    font-size: clamp(42px, 5vw, 68px);
+    line-height: 1.12;
+    color: #193e29;
+    letter-spacing: -2px;
+    margin: 0 0 22px;
+}
+
+.hero-content h1 span {
+    color: #39934b;
+}
+
+.hero-content p {
+    font-size: 17px;
+    line-height: 1.85;
+    color: #626b63;
+    margin-bottom: 30px;
+    max-width: 520px;
+}
+
+/* HOMEPAGE BUTTONS */
+
+.hero-buttons {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.hero-buttons .btn {
+    padding: 15px 27px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s ease;
+}
+
+.hero-buttons .btn-primary {
+    background: #2e7d32;
+    color: white;
+    border: 2px solid #2e7d32;
+}
+
+.hero-buttons .btn-primary:hover {
+    background: #174d32;
+    border-color: #174d32;
+    transform: translateY(-4px);
+    box-shadow: 0 10px 22px rgba(46, 125, 50, 0.22);
+}
+
+.hero-buttons .btn-secondary {
+    background: transparent;
+    color: #245c35;
+    border: 2px solid #d0dfd1;
+}
+
+.hero-buttons .btn-secondary:hover {
+    background: #e8f1e8;
+    border-color: #2e7d32;
+    transform: translateY(-3px);
+}
+
+/* HOMEPAGE IMAGE */
+
+.hero-image {
+    flex: 1;
+    max-width: 570px;
+    min-width: 0;
+    animation: imageEntrance 1s ease both;
+}
+
+.hero-image img {
+    width: 100%;
+    height: 460px;
+    object-fit: cover;
+    border-radius: 26px;
+    box-shadow: 0 22px 50px rgba(28, 51, 32, 0.14);
+    transition: transform 0.5s ease;
+}
+
+.hero-image img:hover {
+    transform: scale(1.025);
+}
+
+/* ENTRANCE ANIMATIONS */
+
+@keyframes heroEntrance {
+    from {
+        opacity: 0;
+        transform: translateY(25px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes imageEntrance {
+    from {
+        opacity: 0;
+        transform: translateX(35px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* TABLET */
+
+@media (max-width: 950px) {
+    .hero {
+        padding: 50px 6%;
+        gap: 30px;
+    }
+
+    .hero-image img {
+        height: 360px;
+    }
+
+    .hero-content h1 {
+        font-size: 48px;
+    }
+}
+
+/* MOBILE */
+
+@media (max-width: 700px) {
+    .hero {
+        flex-direction: column;
+        text-align: center;
+        padding: 45px 6%;
+        min-height: auto;
+    }
+
+    .hero-content {
+        max-width: 100%;
+    }
+
+    .hero-content p {
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .hero-buttons {
+        justify-content: center;
+    }
+
+    .hero-image {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .hero-image img {
+        height: 290px;
+        border-radius: 20px;
+    }
+}
+
+@media (max-width: 480px) {
+    .hero-content h1 {
+        font-size: 40px;
+        letter-spacing: -1px;
+    }
+
+    .hero-buttons {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .hero-buttons .btn {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
