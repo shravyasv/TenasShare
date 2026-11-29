@@ -281,14 +281,16 @@ def register():
         db.commit()
 
         try:
+            print("1. Starting verification email...")
             send_verification_email(email)
+            print("2. Email sent successfully!")
             flash("Registration successful! Check your email to verify.", "success")
+
         except Exception:
+            print("3. Email sending failed!")
             app.logger.exception("Verification email failed")
             flash("Account created, but verification email could not be sent.", "warning")
-
         return redirect(url_for("login"))
-
     return render_template("register.html")
 
 
