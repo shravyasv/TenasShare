@@ -3,41 +3,46 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - TenasShare</title>
+    <title>Login | TenasShare</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
-<header>
-    <h1>🍲 TenasShare</h1>
-    <p>Share Food, Share Hope</p>
-    <nav>
-        <a href="{{ url_for('index') }}">Home</a>
-        <a href="{{ url_for('register') }}">Register</a>
-    </nav>
-</header>
+    <div class="auth-container">
+        <h1>🍲 TenasShare</h1>
+        <h2>Welcome Back</h2>
+        <p>Login to your account to continue sharing food.</p>
 
-<main>
-    <form method="POST" action="{{ url_for('login') }}">
-        <h2>Welcome Back 👋</h2>
-        <p style="text-align:center;">Login to your TenasShare account</p>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
 
-        <input type="email" name="email" placeholder="Email address" required>
+        <form method="POST" action="{{ url_for('login') }}">
+            <label>Email Address</label>
+            <input type="email" name="email" placeholder="Enter your email" required>
 
-        <input type="password" name="password" placeholder="Password" required>
+            <label>Password</label>
+            <input type="password" name="password" placeholder="Enter your password" required>
 
-        <button type="submit" style="width:100%;">Login</button>
+            <div class="forgot-link">
+                <a href="{{ url_for('forgot_password') }}">Forgot password?</a>
+            </div>
 
-        <p style="text-align:center; margin-top:15px;">
-            Don't have an account?
+            <button type="submit">Login</button>
+        </form>
+
+        <p>Don't have an account?
             <a href="{{ url_for('register') }}">Register</a>
         </p>
-    </form>
-</main>
 
-<footer>
-    <p>© 2026 TenasShare | Sharing food, spreading kindness.</p>
-</footer>
+        <a href="{{ url_for('index') }}">← Back to Home</a>
+    </div>
 
 </body>
 </html>
