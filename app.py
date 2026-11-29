@@ -59,6 +59,15 @@ def init_db():
             FOREIGN KEY (user_id) REFERENCES users(id)
         );
     """)
+    # ---- Users table migration ----
+    user_columns = db.execute("PRAGMA table_info(users)").fetchall()
+    column_names = [column["name"] for column in user_columns]
+
+    if "email_verified" not in column_names:
+        db.execute("""
+            ALTER TABLE users
+            ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0
+        """)
 
     db.commit()
     db.close()
@@ -116,38 +125,117 @@ def donation():
         "donation.html",
         donations=donations
     )
+# ---------------- EMAIL VERIFICATION ROUTE ----------------
+
+@app.route("/verify-email/<token>")
+def verify_email(token):
+
+    email = verify_email_token(token)
+
+    if not email:
+        flash("Verification link is invalid or expired.", "error")
+        return redirect(url_for("login"))
+
+    db = get_db()
+
+    user = db.execute(
+        "SELECT id, email_verified FROM users WHERE email = ?",
+        (email,)
+    ).fetchone()
+
+    if not user:
+        flash("Account not found.", "error")
+        return redirect(url_for("register"))
+
+    if user["email_verified"]:
+        flash("Your email is already verified. Please login.", "success")
+        return redirect(url_for("login"))
+
+    db.execute(
+        "UPDATE users SET email_verified = 1 WHERE email = ?",
+        (email,)
+    )
+
+    db.commit()
+
+    flash("Email verified successfully! You can now login.", "success")
+    return redirect(url_for("login"))
 @app.route("/register", methods=["GET", "POST"])
 def register():
-    if request.method == "POST":
-        name = request.form["name"].strip()
-        email = request.form["email"].strip().lower()
-        password = request.form["password"]
 
-        if not name or not email or not password:
-            flash("All fields are required.")
+    if session.get("user_id"):
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        # Check required fields
+        if not name or not email or not password or not confirm_password:
+            flash("All fields are required.", "error")
+            return redirect(url_for("register"))
+
+        # Password confirmation
+        if password != confirm_password:
+            flash("Passwords do not match.", "error")
+            return redirect(url_for("register"))
+
+        # Minimum password length
+        if len(password) < 8:
+            flash("Password must contain at least 8 characters.", "error")
+            return redirect(url_for("register"))
+
+        # Strong password validation
+        if not any(c.isupper() for c in password):
+            flash("Password must contain an uppercase letter.", "error")
+            return redirect(url_for("register"))
+
+        if not any(c.islower() for c in password):
+            flash("Password must contain a lowercase letter.", "error")
+            return redirect(url_for("register"))
+
+        if not any(c.isdigit() for c in password):
+            flash("Password must contain a number.", "error")
             return redirect(url_for("register"))
 
         db = get_db()
 
+        # Check whether email already exists
         existing_user = db.execute(
             "SELECT id FROM users WHERE email = ?",
             (email,)
         ).fetchone()
 
         if existing_user:
-            flash("Email already registered.")
+            flash("This email is already registered.", "error")
             return redirect(url_for("register"))
 
+        # Hash password
         password_hash = generate_password_hash(password)
 
+        # Create unverified account
         db.execute(
-            "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+            """
+            INSERT INTO users (name, email, password_hash, email_verified)
+            VALUES (?, ?, ?, 0)
+            """,
             (name, email, password_hash)
         )
 
         db.commit()
 
-        flash("Registration successful! Please log in.")
+        # Send verification email
+        try:
+            send_verification_email(email)
+            flash("Registration successful! Check your email to verify your account.", "success")
+
+        except Exception:
+            app.logger.exception("Verification email sending failed")
+            flash("Account created, but email delivery failed. Try again later.", "warning")
+
         return redirect(url_for("login"))
 
     return render_template("register.html")
@@ -331,3 +419,62 @@ def reopen_donation(donation_id):
 if __name__ == "__main__":
     init_db()
     app.run(debug=True)
+
+def send_verification_email(email):
+    token = generate_verification_token(email)
+
+    verification_url = url_for(
+        "verify_email",
+        token=token,
+        _external=True
+    )
+
+    msg = Message(
+        subject="Verify your TenasShare account",
+        recipients=[email]
+    )
+
+    msg.body = f"""
+Welcome to TenasShare!
+
+Please verify your email address using the link below:
+
+{verification_url}
+
+This link expires in 1 hour.
+"""
+
+    mail.send(msg)
+
+
+# PASTE BELOW HERE 👇
+
+# ---------------- PASSWORD RESET TOKENS ----------------
+
+def generate_reset_token(email):
+    return verification_serializer.dumps(
+        email,
+        salt="tenasshare-password-reset"
+    )
+
+
+def verify_reset_token(token, max_age=1800):
+    try:
+        email = verification_serializer.loads(
+            token,
+            salt="tenasshare-password-reset",
+            max_age=max_age
+        )
+        return email
+
+    except (SignatureExpired, BadSignature):
+        return None
+# ---------------- LOGOUT ROUTE ----------------
+
+@app.route("/logout", methods=["POST"])
+def logout():
+
+    session.clear()
+
+    flash("You have been logged out successfully.", "success")
+    return redirect(url_for("index"))
