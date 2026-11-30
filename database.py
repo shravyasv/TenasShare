@@ -81,6 +81,17 @@ def init_db():
     CREATE INDEX IF NOT EXISTS idx_otp_email_purpose
     ON otp_codes(email, purpose);
 
+    CREATE TABLE IF NOT EXISTS login_attempts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        email TEXT NOT NULL COLLATE NOCASE,
+        success INTEGER NOT NULL DEFAULT 0
+            CHECK (success IN (0,1)),
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_login_attempts_email
+    ON login_attempts(email, created_at);
+
     CREATE TABLE IF NOT EXISTS donor_kyc (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER NOT NULL UNIQUE,
@@ -148,7 +159,6 @@ def init_db():
             CHECK (accepted IN (0,1)),
         accepted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
         ip_address TEXT,
-        FOREIGNLY_PLACEHOLDER TEXT,
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
 
@@ -310,7 +320,6 @@ def init_db():
         message TEXT NOT NULL,
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
         read_at TEXT,
-        FOREIGNLY_PLACEHOLDER TEXT,
         FOREIGN KEY (conversation_id) REFERENCES conversations(id)
             ON DELETE CASCADE,
         FOREIGN KEY (sender_id) REFERENCES users(id)
@@ -375,7 +384,6 @@ def init_db():
         description TEXT,
         uploaded_by INTEGER NOT NULL,
         uploaded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        FOREIGNLY_PLACEHOLDER TEXT,
         FOREIGN KEY (report_id) REFERENCES safety_reports(id)
             ON DELETE CASCADE,
         FOREIGN KEY (uploaded_by) REFERENCES users(id)
@@ -396,7 +404,6 @@ def init_db():
             )),
         assigned_volunteer_id INTEGER,
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        FOREIGNLY_PLACEHOLDER TEXT,
         FOREIGN KEY (created_by) REFERENCES users(id),
         FOREIGN KEY (assigned_volunteer_id) REFERENCES users(id)
     );
@@ -411,7 +418,6 @@ def init_db():
         assigned_quantity TEXT,
         status TEXT NOT NULL DEFAULT 'assigned',
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        FOREIGNLY_PLACEHOLDER TEXT,
         FOREIGN KEY (outreach_case_id) REFERENCES outreach_cases(id),
         FOREIGN KEY (donation_id) REFERENCES donations(id)
     );
