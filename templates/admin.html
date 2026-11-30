@@ -34,6 +34,47 @@
 
     </div>
 
+    <div class="admin-section">
+        <h2>Pending donor verification</h2>
+        {% if pending_kyc %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Donor</th>
+                        <th>Document</th>
+                        <th>Submitted</th>
+                        <th>Review</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in pending_kyc %}
+                    <tr>
+                        <td>{{ item.username }}<br>{{ item.email }}</td>
+                        <td>
+                            {{ item.legal_name }} ({{ item.document_type }})<br>
+                            <a href="{{ url_for('kyc.view_kyc_document', kyc_id=item.id) }}">View document</a>
+                        </td>
+                        <td>{{ item.submitted_at }}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('kyc.review_kyc', kyc_id=item.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="response_format" value="html">
+                                <input type="text" name="notes" placeholder="Notes">
+                                <button type="submit" name="status" value="approved" class="btn">Approve</button>
+                                <button type="submit" name="status" value="rejected" class="btn">Reject</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p>No verification requests are waiting.</p>
+        {% endif %}
+    </div>
+
     <!-- Donations Table -->
     <div class="admin-section">
 
@@ -82,8 +123,11 @@
     <!-- Navigation -->
     <div class="admin-actions">
         <a href="{{ url_for('dashboard') }}" class="btn">User Dashboard</a>
-        <a href="{{ url_for('index') }}" class="btn">Home</a>
-        <a href="{{ url_for('logout') }}" class="btn">Logout</a>
+        <a href="{{ url_for('home') }}" class="btn">Home</a>
+        <form method="POST" action="{{ url_for('auth.logout') }}" class="logout-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn logout-btn">Logout</button>
+        </form>
     </div>
 
 </div>
