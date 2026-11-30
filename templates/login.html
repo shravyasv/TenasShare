@@ -1,48 +1,57 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login | TenasShare</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
+{% extends "base.html" %}
 
-    <div class="auth-container">
-        <h1>🍲 TenasShare</h1>
-        <h2>Welcome Back</h2>
-        <p>Login to your account to continue sharing food.</p>
+{% block title %}Login | TenasShare{% endblock %}
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="flash-message {{ category }}">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card">
+        <div class="auth-header">
+            <div class="auth-brand">TenasShare</div>
+            <h1>Welcome back</h1>
+            <p>Sign in to continue making a difference.</p>
+        </div>
 
-        <form method="POST" action="{{ url_for('login') }}">
-            <label>Email Address</label>
-            <input type="email" name="email" placeholder="Enter your email" required>
+        <form method="POST" action="{{ url_for('auth.login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-            <label>Password</label>
-            <input type="password" name="password" placeholder="Enter your password" required>
-
-            <div class="forgot-link">
-                <a href="{{ url_for('forgot_password') }}">Forgot password?</a>
+            <div class="form-group">
+                <label for="email">Email address</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="you@example.com"
+                    autocomplete="email"
+                    required
+                >
             </div>
 
-            <button type="submit">Login</button>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required
+                >
+            </div>
+
+            <div class="auth-options">
+                <a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>
+            </div>
+
+            <button type="submit" class="btn btn-primary auth-submit">
+                Sign In
+            </button>
         </form>
 
-        <p>Don't have an account?
-            <a href="{{ url_for('register') }}">Register</a>
-        </p>
-
-        <a href="{{ url_for('index') }}">← Back to Home</a>
+        <div class="auth-footer">
+            <p>Don't have an account?
+                <a href="{{ url_for('auth.register') }}">Create one</a>
+            </p>
+        </div>
     </div>
-
-</body>
-</html>
+</section>
+{% endblock %}
