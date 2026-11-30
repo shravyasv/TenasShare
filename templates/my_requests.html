@@ -1,80 +1,57 @@
 {% extends "base.html" %}
-{% block title %}My Donations | TenasShare{% endblock %}
+{% block title %}My Requests | TenasShare{% endblock %}
 
 {% block content %}
 <section class="my-donations-page">
 
     <div class="my-donations-header">
-        <span class="form-tag">DONOR DASHBOARD</span>
-        <h1>My Donations</h1>
-        <p>Track the food you've shared and the difference you're making.</p>
+        <span class="form-tag">REQUESTS</span>
+        <h1>My Requests</h1>
+        <p>Track the food donations you have asked to collect.</p>
 
-        <a href="{{ url_for('donations.create_donation') }}" class="btn btn-primary">
-            + Share Food
+        <a href="{{ url_for('browse_donations') }}" class="btn btn-primary">
+            Browse Donations
         </a>
     </div>
 
     <div class="my-donations-container">
 
-        {% if donations %}
+        {% if requests %}
 
         <div class="my-donations-grid">
 
-            {% for donation in donations %}
+            {% for item in requests %}
             <article class="my-donation-card">
-
-                <div class="my-donation-image">
-                    {% if donation.images %}
-                    <img
-                        src="{{ url_for('static', filename=donation.images[0].image) }}"
-                        alt="{{ donation.food_name }}"
-                    >
-                    {% else %}
-                    <div class="donation-image-placeholder">
-                        <span>No Image Available</span>
-                    </div>
-                    {% endif %}
-                </div>
-
                 <div class="my-donation-content">
-
                     <div class="my-donation-top">
-                        <span class="donation-category">{{ donation.food_category }}</span>
-
-                        <span class="donation-status status-{{ donation.status|lower }}">
-                            {{ donation.status|replace('_', ' ')|capitalize }}
+                        <span class="donation-status status-{{ item.status|lower }}">
+                            {{ item.status|replace('_', ' ')|capitalize }}
                         </span>
                     </div>
 
-                    <h2>{{ donation.food_name }}</h2>
-
-                    <p class="my-donation-quantity">
-                        <strong>Quantity:</strong> {{ donation.quantity }}
-                    </p>
+                    <h2>{{ item.food_name }}</h2>
 
                     <p class="my-donation-location">
-                        <strong>Pickup:</strong> {{ donation.pickup_place }}
+                        <strong>Pickup:</strong> {{ item.pickup_place }}
                     </p>
 
                     <p class="my-donation-expiry">
-                        <strong>Consume before:</strong> {{ donation.consume_by }}
+                        <strong>Consume before:</strong> {{ item.consume_by }}
                     </p>
 
-                    {% if donation.food_description %}
+                    {% if item.request_message %}
                     <p class="my-donation-description">
-                        {{ donation.food_description }}
+                        {{ item.request_message }}
                     </p>
                     {% endif %}
 
                     <div class="my-donation-actions">
-                        <a href="{{ url_for('donations.get_donation', donation_id=donation.id) }}"
+                        <a href="{{ url_for('donation_page', donation_id=item.donation_id) }}"
                            class="btn btn-secondary">
-                            View Details
+                            View Donation
                         </a>
                     </div>
-
                 </div>
-
             </article>
             {% endfor %}
 
@@ -83,12 +60,10 @@
         {% else %}
 
         <div class="my-donations-empty">
-            <div class="empty-icon">♡</div>
-            <h2>You haven't shared any food yet</h2>
-            <p>Your donations will appear here once you share food with the community.</p>
-
-            <a href="{{ url_for('donations.create_donation') }}" class="btn btn-primary">
-                Create Your First Donation
+            <h2>You have not requested any food yet</h2>
+            <p>Requests you submit will appear here.</p>
+            <a href="{{ url_for('browse_donations') }}" class="btn btn-primary">
+                Find Food
             </a>
         </div>
 
