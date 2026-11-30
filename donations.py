@@ -101,7 +101,10 @@ def donation_dict(row):
         "images": [
             {
                 "id": image["id"],
-                "image": "/" + image["image_path"].replace("\\", "/"),
+                "image": url_for(
+                    "food_image",
+                    filename=Path(image["image_path"]).name
+                ),
                 "is_primary": bool(image["is_primary"])
             }
             for image in images
@@ -296,8 +299,12 @@ def create_donation_record(user_id, data, images):
                 data.get("storage_instructions", "").strip(),
                 data.get("allergens", "").strip(),
                 pickup_place,
-                data.get("pickup_latitude") or None,
-                data.get("pickup_longitude") or None
+                parse_coordinate(
+                    data.get("pickup_latitude"), -90, 90, "latitude"
+                ),
+                parse_coordinate(
+                    data.get("pickup_longitude"), -180, 180, "longitude"
+                )
             )
         )
 
@@ -332,6 +339,26 @@ def create_donation_record(user_id, data, images):
                 pass
 
         raise
+
+
+def parse_coordinate(value, low, high, label):
+    if value is None:
+        return None
+
+    if isinstance(value, str):
+        value = value.strip()
+        if not value:
+            return None
+
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"Invalid pickup {label}.")
+
+    if not low <= number <= high:
+        raise ValueError(f"Invalid pickup {label}.")
+
+    return number
 
 
 def form_images():
@@ -425,6 +452,8 @@ def list_donations():
     if status:
         conditions.append("d.status = ?")
         values.append(status)
+        if status == "available":
+            conditions.append("d.consume_by > datetime('now')")
 
     if category:
         conditions.append("d.food_category = ?")
@@ -564,6 +593,18 @@ def update_donation(donation_id):
                         value, "%Y-%m-%d %H:%M:%S"
                     ).replace(tzinfo=timezone.utc) <= datetime.now(timezone.utc):
                         return error("Consume-by time must be in the future.")
+
+            elif field == "pickup_latitude":
+                try:
+                    value = parse_coordinate(value, -90, 90, "latitude")
+                except ValueError as exc:
+                    return error(str(exc))
+
+            elif field == "pickup_longitude":
+                try:
+                    value = parse_coordinate(value, -180, 180, "longitude")
+                except ValueError as exc:
+                    return error(str(exc))
 
             elif isinstance(value, str):
                 value = value.strip()
