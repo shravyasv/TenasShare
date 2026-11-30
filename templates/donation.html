@@ -12,6 +12,7 @@
         </div>
 
         <form method="POST" action="{{ url_for('donations.create_donation') }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <div class="form-group">
                 <label for="food_name">Food Name</label>
