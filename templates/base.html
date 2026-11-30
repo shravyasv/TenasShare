@@ -10,10 +10,21 @@
     <header class="navbar">
         <a href="{{ url_for('home') }}" class="logo">TenasShare</a>
 
-        <nav>
+        <nav class="nav-links">
             <a href="{{ url_for('home') }}">Home</a>
-            <a href="{{ url_for('auth.login') }}">Login</a>
-            <a href="{{ url_for('auth.register') }}">Register</a>
+            <a href="{{ url_for('browse_donations') }}">Donations</a>
+            {% if session.get('user_id') %}
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('my_donations_page') }}">My Donations</a>
+                <a href="{{ url_for('my_requests_page') }}">My Requests</a>
+                <form method="POST" action="{{ url_for('auth.logout') }}" class="logout-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="logout-btn">Logout</button>
+                </form>
+            {% else %}
+                <a href="{{ url_for('auth.login') }}">Login</a>
+                <a href="{{ url_for('auth.register') }}" class="register-btn">Register</a>
+            {% endif %}
         </nav>
     </header>
 
