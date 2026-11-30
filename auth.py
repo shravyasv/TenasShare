@@ -1,6 +1,8 @@
 import hashlib
 import hmac
+import re
 import secrets
+import sqlite3
 from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app
@@ -13,14 +15,34 @@ from extensions import mail
 auth_bp = Blueprint("auth", __name__)
 
 OTP_EXPIRY_MINUTES = 10
+OTP_LENGTH = 6
 OTP_MAX_ATTEMPTS = 5
 OTP_RESEND_SECONDS = 60
 OTP_MAX_PER_HOUR = 5
 PASSWORD_MIN_LENGTH = 8
+LOGIN_MAX_FAILURES = 8
+LOGIN_WINDOW_MINUTES = 15
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+USERNAME_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{1,38}[A-Za-z0-9]")
 
 
 def utc_now():
     return datetime.now(timezone.utc)
+
+
+def parse_db_time(value):
+    return datetime.strptime(
+        str(value).split(".")[0],
+        "%Y-%m-%d %H:%M:%S"
+    ).replace(tzinfo=timezone.utc)
+
+
+def valid_email(email):
+    return bool(EMAIL_PATTERN.fullmatch(email))
+
+
+def valid_username(username):
+    return bool(USERNAME_PATTERN.fullmatch(username))
 
 
 def hash_otp(email, purpose, code):
@@ -77,10 +99,7 @@ def create_otp(email, purpose):
     ).fetchone()
 
     if recent:
-        last_time = datetime.strptime(
-            recent["created_at"],
-            "%Y-%m-%d %H:%M:%S"
-        ).replace(tzinfo=timezone.utc)
+        last_time = parse_db_time(recent["created_at"])
 
         if (now - last_time).total_seconds() < OTP_RESEND_SECONDS:
             return False, "Please wait before requesting another OTP."
@@ -99,7 +118,7 @@ def create_otp(email, purpose):
     if count >= OTP_MAX_PER_HOUR:
         return False, "OTP request limit reached. Try again later."
 
-    code = f"{secrets.randbelow(10000):04d}"
+    code = f"{secrets.randbelow(10 ** OTP_LENGTH):0{OTP_LENGTH}d}"
     code_hash = hash_otp(email, purpose, code)
     expires_at = (
         now + timedelta(minutes=OTP_EXPIRY_MINUTES)
@@ -167,10 +186,7 @@ def verify_otp(email, purpose, code):
         db.commit()
         return False, "Too many attempts. Request a new OTP."
 
-    expires = datetime.strptime(
-        record["expires_at"],
-        "%Y-%m-%d %H:%M:%S"
-    ).replace(tzinfo=timezone.utc)
+    expires = parse_db_time(record["expires_at"])
 
     if utc_now() > expires:
         db.execute(
@@ -213,8 +229,15 @@ def register():
             flash("Username and email are required.", "error")
             return redirect(url_for("auth.register"))
 
-        if len(username) < 3 or len(username) > 40:
-            flash("Username must be between 3 and 40 characters.", "error")
+        if not valid_username(username):
+            flash(
+                "Username must be 3 to 40 characters and use letters, numbers, spaces, dots, underscores, or hyphens.",
+                "error"
+            )
+            return redirect(url_for("auth.register"))
+
+        if not valid_email(email):
+            flash("Enter a valid email address.", "error")
             return redirect(url_for("auth.register"))
 
         db = get_db()
@@ -253,8 +276,8 @@ def verify_signup():
     if request.method == "POST":
         code = request.form.get("otp", "").strip()
 
-        if len(code) != 4 or not code.isdigit():
-            flash("Enter the 4-digit OTP.", "error")
+        if len(code) != OTP_LENGTH or not code.isdigit():
+            flash(f"Enter the {OTP_LENGTH}-digit OTP.", "error")
             return redirect(url_for("auth.verify_signup"))
 
         success, message = verify_otp(email, "signup", code)
@@ -267,7 +290,13 @@ def verify_signup():
         flash("Email verified. Create your password.", "success")
         return redirect(url_for("auth.set_password"))
 
-    return render_template("verify_otp.html", purpose="signup")
+    return render_template(
+        "verify_otp.html",
+        purpose="signup",
+        otp_length=OTP_LENGTH,
+        verify_action=url_for("auth.verify_signup"),
+        resend_action=url_for("auth.resend_signup_otp")
+    )
 
 
 @auth_bp.route("/set-password", methods=["GET", "POST"])
@@ -294,15 +323,23 @@ def set_password():
 
         password_hash = generate_password_hash(password)
 
-        db.execute(
-            """
-            INSERT INTO users
-            (username, email, password_hash, email_verified)
-            VALUES (?, ?, ?, 1)
-            """,
-            (username, email, password_hash)
-        )
-        db.commit()
+        try:
+            db.execute(
+                """
+                INSERT INTO users
+                (username, email, password_hash, email_verified)
+                VALUES (?, ?, ?, 1)
+                """,
+                (username, email, password_hash)
+            )
+            db.commit()
+        except sqlite3.IntegrityError:
+            db.rollback()
+            session.pop("signup_username", None)
+            session.pop("signup_email", None)
+            session.pop("signup_verified", None)
+            flash("This email is already registered.", "error")
+            return redirect(url_for("auth.register"))
 
         session.pop("signup_username", None)
         session.pop("signup_email", None)
@@ -327,13 +364,46 @@ def resend_signup_otp():
     return redirect(url_for("auth.verify_signup"))
 
 
+def too_many_login_failures(db, email):
+    row = db.execute(
+        """
+        SELECT COUNT(*) AS total
+        FROM login_attempts
+        WHERE email = ?
+        AND success = 0
+        AND created_at >= datetime('now', ?)
+        """,
+        (email, f"-{LOGIN_WINDOW_MINUTES} minutes")
+    ).fetchone()
+
+    return row["total"] >= LOGIN_MAX_FAILURES
+
+
+def record_login_attempt(db, email, success):
+    db.execute(
+        """
+        INSERT INTO login_attempts (email, success)
+        VALUES (?, ?)
+        """,
+        (email, 1 if success else 0)
+    )
+    db.commit()
+
+
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
+    if request.method == "GET" and session.get("user_id"):
+        return redirect(url_for("dashboard"))
+
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
         db = get_db()
+
+        if email and too_many_login_failures(db, email):
+            flash("Too many login attempts. Try again later.", "error")
+            return redirect(url_for("auth.login"))
 
         user = db.execute(
             "SELECT * FROM users WHERE email = ?",
@@ -341,10 +411,13 @@ def login():
         ).fetchone()
 
         if not user or not user["password_hash"]:
+            if email:
+                record_login_attempt(db, email, False)
             flash("Invalid email or password.", "error")
             return redirect(url_for("auth.login"))
 
         if not check_password_hash(user["password_hash"], password):
+            record_login_attempt(db, email, False)
             flash("Invalid email or password.", "error")
             return redirect(url_for("auth.login"))
 
@@ -356,6 +429,7 @@ def login():
             flash("Your account is currently restricted.", "error")
             return redirect(url_for("auth.login"))
 
+        record_login_attempt(db, email, True)
         session.clear()
         session["user_id"] = user["id"]
         session["username"] = user["username"]
@@ -363,7 +437,7 @@ def login():
         session.permanent = True
 
         flash("Welcome back!", "success")
-        return redirect(url_for("home"))
+        return redirect(url_for("dashboard"))
 
     return render_template("login.html")
 
@@ -417,6 +491,10 @@ def reset_password():
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
 
+        if len(code) != OTP_LENGTH or not code.isdigit():
+            flash(f"Enter the {OTP_LENGTH}-digit OTP.", "error")
+            return redirect(url_for("auth.reset_password"))
+
         if len(password) < PASSWORD_MIN_LENGTH:
             flash("Password must contain at least 8 characters.", "error")
             return redirect(url_for("auth.reset_password"))
@@ -449,7 +527,7 @@ def reset_password():
         flash("Password reset successfully. Please log in.", "success")
         return redirect(url_for("auth.login"))
 
-    return render_template("reset_password.html")
+    return render_template("reset_password.html", otp_length=OTP_LENGTH)
 
 
 @auth_bp.route("/resend-reset-otp", methods=["POST"])
