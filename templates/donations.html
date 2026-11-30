@@ -19,9 +19,9 @@
             {% for donation in donations %}
             <div class="donation-card">
 
-                {% if donation.food_image %}
+                {% if donation.images %}
                 <div class="donation-image">
-                    <img src="{{ url_for('static', filename='uploads/' ~ donation.food_image) }}" alt="{{ donation.food_name }}">
+                    <img src="{{ donation.images[0].image }}" alt="{{ donation.food_name }}">
                 </div>
                 {% else %}
                 <div class="donation-image-placeholder">
@@ -31,7 +31,7 @@
 
                 <div class="donation-card-content">
 
-                    <span class="donation-category">{{ donation.category }}</span>
+                    <span class="donation-category">{{ donation.food_category }}</span>
 
                     <h2>{{ donation.food_name }}</h2>
 
@@ -39,24 +39,27 @@
                         <strong>Quantity:</strong> {{ donation.quantity }}
                     </p>
 
-                    {% if donation.description %}
-                    <p class="donation-description">{{ donation.description }}</p>
+                    {% if donation.food_description %}
+                    <p class="donation-description">{{ donation.food_description }}</p>
                     {% endif %}
 
                     <div class="donation-info">
                         <p>
                             <strong>Pickup Location</strong>
-                            <span>{{ donation.pickup_location }}</span>
+                            <span>{{ donation.pickup_place }}</span>
                         </p>
 
                         <p>
                             <strong>Available Until</strong>
-                            <span>{{ donation.expiry_time }}</span>
+                            <span>{{ donation.consume_by }}</span>
                         </p>
                     </div>
 
                     <div class="donation-card-footer">
                         <span class="available-status">Available</span>
+                        <a href="{{ url_for('donation_page', donation_id=donation.id) }}" class="btn btn-secondary">
+                            View Details
+                        </a>
                     </div>
 
                 </div>
