@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Available Donations | TenasShare{% endblock %}
+
+{% block content %}
+<section class="donations-page">
+
+    <div class="donations-header">
+        <span class="form-tag">COMMUNITY FOOD SHARING</span>
+        <h1>Available Food Donations</h1>
+        <p>Discover food shared by your community. Every donation makes a difference.</p>
+    </div>
+
+    <div class="donations-container">
+
+        {% if donations %}
+
+        <div class="donations-grid">
+
+            {% for donation in donations %}
+            <div class="donation-card">
+
+                {% if donation.food_image %}
+                <div class="donation-image">
+                    <img src="{{ url_for('static', filename='uploads/' ~ donation.food_image) }}" alt="{{ donation.food_name }}">
+                </div>
+                {% else %}
+                <div class="donation-image-placeholder">
+                    <span>Food Donation</span>
+                </div>
+                {% endif %}
+
+                <div class="donation-card-content">
+
+                    <span class="donation-category">{{ donation.category }}</span>
+
+                    <h2>{{ donation.food_name }}</h2>
+
+                    <p class="donation-quantity">
+                        <strong>Quantity:</strong> {{ donation.quantity }}
+                    </p>
+
+                    {% if donation.description %}
+                    <p class="donation-description">{{ donation.description }}</p>
+                    {% endif %}
+
+                    <div class="donation-info">
+                        <p>
+                            <strong>Pickup Location</strong>
+                            <span>{{ donation.pickup_location }}</span>
+                        </p>
+
+                        <p>
+                            <strong>Available Until</strong>
+                            <span>{{ donation.expiry_time }}</span>
+                        </p>
+                    </div>
+
+                    <div class="donation-card-footer">
+                        <span class="available-status">Available</span>
+                    </div>
+
+                </div>
+            </div>
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="empty-donations">
+            <h2>No donations available right now</h2>
+            <p>New food donations will appear here as soon as someone shares food.</p>
+            <a href="{{ url_for('donations.create_donation') }}" class="btn btn-primary">
+                Share Food
+            </a>
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+{% endblock %}
