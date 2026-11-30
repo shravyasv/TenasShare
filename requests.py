@@ -1,10 +1,11 @@
 import sqlite3
+from datetime import datetime, timezone
 
-from flask import Blueprint, jsonify, request, session
+from flask import Blueprint, flash, jsonify, redirect, request, session, url_for
 from database import get_db
 
 
-requests_bp = Blueprint("food_requests", __name__, url_prefix="/api/requests")
+requests_bp = Blueprint("requests", __name__, url_prefix="/api/requests")
 
 
 def error(message, status=400):
@@ -13,6 +14,34 @@ def error(message, status=400):
 
 def current_user_id():
     return session.get("user_id")
+
+
+def wants_html_response():
+    return request.form.get("response_format") == "html"
+
+
+def donation_is_expired(consume_by):
+    if not consume_by:
+        return False
+
+    try:
+        expires = datetime.strptime(
+            str(consume_by).split(".")[0],
+            "%Y-%m-%d %H:%M:%S"
+        ).replace(tzinfo=timezone.utc)
+    except ValueError:
+        return False
+
+    return datetime.now(timezone.utc) > expires
+
+
+def respond(message, status, ok=False, redirect_to=None):
+    if wants_html_response():
+        flash(message, "success" if ok else "error")
+        return redirect(redirect_to or url_for("browse_donations"))
+
+    body = {"success": ok, "message": message}
+    return jsonify(body), status
 
 
 def request_data(row):
@@ -33,26 +62,33 @@ def create_request():
     receiver_id = current_user_id()
 
     if not receiver_id:
+        if wants_html_response():
+            flash("Please log in to request food.", "warning")
+            return redirect(url_for("auth.login"))
         return error("Login required.", 401)
 
     data = request.get_json(silent=True) or request.form
 
     donation_id = data.get("donation_id")
-    message = data.get("request_message", "").strip()
+    message = (data.get("request_message") or "").strip()
+
+    def fail(text, status, target=None):
+        return respond(text, status, ok=False, redirect_to=target)
 
     if not donation_id:
-        return error("Donation ID is required.")
+        return fail("Donation ID is required.", 400)
 
     try:
         donation_id = int(donation_id)
     except (TypeError, ValueError):
-        return error("Invalid donation ID.")
+        return fail("Invalid donation ID.", 400)
 
+    detail_page = url_for("donation_page", donation_id=donation_id)
     db = get_db()
 
     donation = db.execute(
         """
-        SELECT id, donor_id, status
+        SELECT id, donor_id, status, consume_by
         FROM donations
         WHERE id = ?
         """,
@@ -60,13 +96,21 @@ def create_request():
     ).fetchone()
 
     if not donation:
-        return error("Donation not found.", 404)
+        return fail("Donation not found.", 404, url_for("browse_donations"))
 
     if donation["donor_id"] == receiver_id:
-        return error("You cannot request your own donation.", 403)
+        return fail(
+            "You cannot request your own donation.",
+            403,
+            detail_page
+        )
 
-    if donation["status"] != "available":
-        return error("This donation is no longer available.", 409)
+    if donation["status"] != "available" or donation_is_expired(donation["consume_by"]):
+        return fail(
+            "This donation is no longer available.",
+            409,
+            detail_page
+        )
 
     try:
         cursor = db.execute(
@@ -86,6 +130,10 @@ def create_request():
             (cursor.lastrowid,)
         ).fetchone()
 
+        if wants_html_response():
+            flash("Food request submitted successfully.", "success")
+            return redirect(url_for("my_requests_page"))
+
         return jsonify({
             "success": True,
             "message": "Food request submitted successfully.",
@@ -94,11 +142,15 @@ def create_request():
 
     except sqlite3.IntegrityError:
         db.rollback()
-        return error("You have already requested this donation.", 409)
+        return fail(
+            "You have already requested this donation.",
+            409,
+            detail_page
+        )
 
     except sqlite3.Error:
         db.rollback()
-        return error("Unable to submit request.", 500)
+        return fail("Unable to submit request.", 500, detail_page)
 
 
 @requests_bp.route("/my", methods=["GET"])
@@ -210,7 +262,7 @@ def accept_request(request_id):
 
         donation = db.execute(
             """
-            SELECT id, status
+            SELECT id, status, consume_by
             FROM donations
             WHERE id = ? AND donor_id = ?
             """,
@@ -221,7 +273,7 @@ def accept_request(request_id):
             db.rollback()
             return error("Donation not found.", 404)
 
-        if donation["status"] != "available":
+        if donation["status"] != "available" or donation_is_expired(donation["consume_by"]):
             db.rollback()
             return error("This donation is no longer available.", 409)
 
