@@ -26,7 +26,7 @@
                 <div class="my-donation-image">
                     {% if donation.images %}
                     <img
-                        src="{{ url_for('static', filename=donation.images[0].image) }}"
+                        src="{{ donation.images[0].image }}"
                         alt="{{ donation.food_name }}"
                     >
                     {% else %}
@@ -67,7 +67,7 @@
                     {% endif %}
 
                     <div class="my-donation-actions">
-                        <a href="{{ url_for('donations.get_donation', donation_id=donation.id) }}"
+                        <a href="{{ url_for('donation_page', donation_id=donation.id) }}"
                            class="btn btn-secondary">
                             View Details
                         </a>
