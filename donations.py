@@ -3,11 +3,13 @@ import uuid
 from pathlib import Path
 from datetime import datetime, timezone
 
-from flask import Blueprint, current_app, jsonify, request, session
+from flask import (
+    Blueprint, current_app, jsonify, request, session,
+    redirect, url_for, render_template, flash
+)
 from werkzeug.utils import secure_filename
 
 from database import get_db
-
 
 donations_bp = Blueprint("donations", __name__, url_prefix="/api/donations")
 
@@ -59,7 +61,9 @@ def parse_datetime(value):
         if parsed.tzinfo is None:
             parsed = parsed.replace(tzinfo=timezone.utc)
 
-        return parsed.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        return parsed.astimezone(timezone.utc).strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
     except (ValueError, AttributeError):
         return None
 
@@ -118,7 +122,9 @@ def save_images(files, donation_id, db):
         if not file or not file.filename:
             continue
 
-        if not allowed_file(file.filename):
+        original_name = secure_filename(file.filename)
+
+        if not allowed_file(original_name):
             raise ValueError("Only JPG, PNG and WEBP images are allowed.")
 
         file.seek(0, 2)
@@ -202,49 +208,57 @@ def donor_allowed(db, user_id):
     return True, None
 
 
-@donations_bp.route("", methods=["POST"])
-def create_donation():
-    user_id = current_user_id()
-
-    if not user_id:
-        return error("Login required.", 401)
-
+def create_donation_record(user_id, data, images):
     db = get_db()
 
     allowed, message = donor_allowed(db, user_id)
 
     if not allowed:
-        return error(message, 403)
-
-    data = request.form
+        raise PermissionError(message)
 
     food_name = data.get("food_name", "").strip()
-    food_category = data.get("food_category", "").strip()
+    food_category = data.get("food_category", data.get("category", "")).strip()
     quantity = data.get("quantity", "").strip()
-    consume_by = parse_datetime(data.get("consume_by"))
-    pickup_place = data.get("pickup_place", "").strip()
+
+    preparation_time = parse_datetime(
+        data.get("preparation_time", data.get("prepared_at", ""))
+    )
+
+    consume_by = parse_datetime(
+        data.get("consume_by", data.get("expiry_time", ""))
+    )
+
+    pickup_place = data.get(
+        "pickup_place", data.get("pickup_location", "")
+    ).strip()
 
     if not all([food_name, food_category, quantity, consume_by, pickup_place]):
-        return error(
-            "Food name, category, quantity, consume-by time and pickup place are required."
+        raise ValueError(
+            "Food name, category, quantity, expiry time and pickup location are required."
         )
+
+    if preparation_time and datetime.strptime(
+        preparation_time, "%Y-%m-%d %H:%M:%S"
+    ).replace(tzinfo=timezone.utc) > datetime.now(timezone.utc):
+        raise ValueError("Preparation time cannot be in the future.")
 
     consume_datetime = datetime.strptime(
         consume_by, "%Y-%m-%d %H:%M:%S"
     ).replace(tzinfo=timezone.utc)
 
     if consume_datetime <= datetime.now(timezone.utc):
-        return error("Consume-by time must be in the future.")
+        raise ValueError("Expiry time must be in the future.")
 
-    agreement = data.get("donor_agreement") == "1"
+    agreement = (
+        data.get("donor_agreement") == "1"
+        or data.get("food_safety_confirmed") == "yes"
+    )
 
     if not agreement:
-        return error("You must accept the food safety agreement.")
-
-    images = request.files.getlist("images")
+        raise ValueError("You must accept the food safety agreement.")
 
     if len(images) > MAX_IMAGES:
-        return error(f"Maximum {MAX_IMAGES} images are allowed.")
+        raise ValueError(f"Maximum {MAX_IMAGES} images are allowed.")
 
     saved_paths = []
 
@@ -258,11 +272,7 @@ def create_donation():
                  accepted, ip_address)
             VALUES (?, 'donor', ?, 1, ?)
             """,
-            (
-                user_id,
-                AGREEMENT_VERSION,
-                request.remote_addr
-            )
+            (user_id, AGREEMENT_VERSION, request.remote_addr)
         )
 
         cursor = db.execute(
@@ -279,9 +289,9 @@ def create_donation():
                 user_id,
                 food_name,
                 food_category,
-                data.get("food_description", "").strip(),
+                data.get("food_description", data.get("description", "")).strip(),
                 quantity,
-                data.get("preparation_time", "").strip(),
+                preparation_time,
                 consume_by,
                 data.get("storage_instructions", "").strip(),
                 data.get("allergens", "").strip(),
@@ -310,13 +320,9 @@ def create_donation():
             (donation_id,)
         ).fetchone()
 
-        return jsonify({
-            "success": True,
-            "message": "Donation created successfully.",
-            "donation": donation_dict(donation)
-        }), 201
+        return donation_dict(donation)
 
-    except (ValueError, Exception) as exc:
+    except Exception:
         db.rollback()
 
         for path in saved_paths:
@@ -325,8 +331,81 @@ def create_donation():
             except OSError:
                 pass
 
-        current_app.logger.exception("Donation creation failed")
-        return error(str(exc) if isinstance(exc, ValueError) else "Unable to create donation.", 400)
+        raise
+
+
+def form_images():
+    files = request.files.getlist("images")
+    single_image = request.files.get("food_image")
+
+    if single_image and single_image.filename:
+        files.append(single_image)
+
+    return files
+
+
+@donations_bp.route("/create", methods=["GET", "POST"])
+def create_donation():
+    if not current_user_id():
+        flash("Please log in to donate food.", "warning")
+        return redirect(url_for("auth.login"))
+
+    if request.method == "GET":
+        return render_template("donation.html")
+
+    try:
+        donation = create_donation_record(
+            current_user_id(),
+            request.form,
+            form_images()
+        )
+
+        flash("Your food donation has been published successfully.", "success")
+        return redirect(url_for("donations.create_donation"))
+
+    except PermissionError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("donations.create_donation"))
+
+    except ValueError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("donations.create_donation"))
+
+    except Exception:
+        current_app.logger.exception("Donation form submission failed")
+        flash("Unable to publish your donation. Please try again.", "error")
+        return redirect(url_for("donations.create_donation"))
+
+
+@donations_bp.route("", methods=["POST"])
+def api_create_donation():
+    user_id = current_user_id()
+
+    if not user_id:
+        return error("Login required.", 401)
+
+    try:
+        donation = create_donation_record(
+            user_id,
+            request.form,
+            form_images()
+        )
+
+        return jsonify({
+            "success": True,
+            "message": "Donation created successfully.",
+            "donation": donation
+        }), 201
+
+    except PermissionError as exc:
+        return error(str(exc), 403)
+
+    except ValueError as exc:
+        return error(str(exc), 400)
+
+    except Exception:
+        current_app.logger.exception("Donation API creation failed")
+        return error("Unable to create donation.", 500)
 
 
 @donations_bp.route("", methods=["GET"])
@@ -337,11 +416,8 @@ def list_donations():
     category = request.args.get("category", "").strip()
     search = request.args.get("q", "").strip()
 
-    page = request.args.get("page", 1, type=int)
-    per_page = request.args.get("per_page", 12, type=int)
-
-    page = max(page, 1)
-    per_page = min(max(per_page, 1), 50)
+    page = max(request.args.get("page", 1, type=int), 1)
+    per_page = min(max(request.args.get("per_page", 12, type=int), 1), 50)
 
     conditions = []
     values = []
@@ -477,16 +553,17 @@ def update_donation(donation_id):
         if field in data:
             value = data.get(field)
 
-            if field == "consume_by":
+            if field in {"consume_by", "preparation_time"}:
                 value = parse_datetime(value)
 
-                if not value:
+                if field == "consume_by" and not value:
                     return error("Invalid consume-by date/time.")
 
-                if datetime.strptime(
-                    value, "%Y-%m-%d %H:%M:%S"
-                ).replace(tzinfo=timezone.utc) <= datetime.now(timezone.utc):
-                    return error("Consume-by time must be in the future.")
+                if value and field == "consume_by":
+                    if datetime.strptime(
+                        value, "%Y-%m-%d %H:%M:%S"
+                    ).replace(tzinfo=timezone.utc) <= datetime.now(timezone.utc):
+                        return error("Consume-by time must be in the future.")
 
             elif isinstance(value, str):
                 value = value.strip()
