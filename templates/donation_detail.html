@@ -1,54 +1,81 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Donation Details - TenasShare</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
+{% extends "base.html" %}
+{% block title %}Donate Food | TenasShare{% endblock %}
 
-<header>
-    <h1>🍲 TenasShare</h1>
-    <p>Share Food, Share Hope</p>
+{% block content %}
+<section class="donation-form-section">
+    <div class="donation-form-card">
 
-    <nav>
-        <a href="{{ url_for('index') }}">Home</a>
-        <a href="{{ url_for('dashboard') }}">Dashboard</a>
-        <a href="{{ url_for('donation') }}">Donation</a>
-    </nav>
-</header>
+        <div class="form-heading">
+            <span class="form-tag">FOOD DONATION</span>
+            <h1>Share Food, Spread Kindness.</h1>
+            <p>Make your surplus food count. Fill in the details to share a meal with someone in need.</p>
+        </div>
 
-<main class="dashboard">
-    <div class="donation-card">
-        <h2>{{ donation.food_name }}</h2>
+        <form method="POST" action="{{ url_for('donations.create_donation') }}" enctype="multipart/form-data">
 
-        <p><strong>Quantity:</strong> {{ donation.quantity }}</p>
-        <p><strong>Food Type:</strong> {{ donation.food_type }}</p>
-        <p><strong>Location:</strong> {{ donation.location }}</p>
-        <p><strong>Pickup Time:</strong> {{ donation.pickup_time }}</p>
-        <p><strong>Description:</strong> {{ donation.description or 'No additional details' }}</p>
-        <p><strong>Status:</strong> {{ donation.status }}</p>
+            <div class="form-group">
+                <label for="food_name">Food Name</label>
+                <input type="text" id="food_name" name="food_name" placeholder="e.g. Vegetable rice, Chapati" maxlength="100" required>
+            </div>
 
-        <hr style="margin:20px 0;">
+            <div class="form-group">
+                <label for="category">Food Category</label>
+                <select id="category" name="category" required>
+                    <option value="" disabled selected>Select category</option>
+                    <option value="Cooked Meals">Cooked Meals</option>
+                    <option value="Rice & Grains">Rice & Grains</option>
+                    <option value="Fruits">Fruits</option>
+                    <option value="Vegetables">Vegetables</option>
+                    <option value="Bakery">Bakery</option>
+                    <option value="Packaged Food">Packaged Food</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
 
-        {% if donation.status == 'Available' %}
-            <form method="POST">
-                <button type="submit">Collect This Food</button>
-            </form>
-        {% else %}
-            <p>This donation has already been collected.</p>
-        {% endif %}
+            <div class="form-group">
+                <label for="quantity">Quantity</label>
+                <input type="text" id="quantity" name="quantity" placeholder="e.g. 20 meal boxes or 5 kg" maxlength="50" required>
+            </div>
 
-        <p style="margin-top:20px;">
-            <a href="{{ url_for('donation') }}">← Back to Donation</a>
-        </p>
+            <div class="form-group">
+                <label for="description">Food Description</label>
+                <textarea id="description" name="description" rows="4" maxlength="1000" placeholder="Describe the food, ingredients, allergens, or special details"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="prepared_at">Prepared Date & Time</label>
+                <input type="datetime-local" id="prepared_at" name="prepared_at" required>
+            </div>
+
+            <div class="form-group">
+                <label for="expiry_time">Available Until</label>
+                <input type="datetime-local" id="expiry_time" name="expiry_time" required>
+            </div>
+
+            <div class="form-group">
+                <label for="pickup_location">Pickup Location</label>
+                <input type="text" id="pickup_location" name="pickup_location" placeholder="Enter pickup address" maxlength="250" required>
+            </div>
+
+            <div class="form-group">
+                <label for="food_image">Food Image (Optional)</label>
+                <input type="file" id="food_image" name="food_image" accept="image/png,image/jpeg,image/webp">
+                <small>Upload a clear image of the food.</small>
+            </div>
+
+            <div class="form-group consent-group">
+                <label>
+                    <input type="checkbox" name="food_safety_confirmed" value="yes" required>
+            I confirm that the food is properly handled and suitable for donation.
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Publish Donation
+            </button>
+
+        </form>
+
     </div>
-</main>
-
-<footer>
-    <p>© 2026 TenasShare | Every meal matters.</p>
-</footer>
-
-</body>
-</html>
+</section>
+{% endblock %}
