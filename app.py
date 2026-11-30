@@ -9,7 +9,7 @@ from database import init_db, close_db
 from requests import requests_bp
 from kyc import kyc_bp
 from pages import register_pages
-
+from admin import admin_bp
 def create_app(test_config=None):
 
     app = Flask(__name__, instance_relative_config=True)
@@ -37,6 +37,7 @@ def create_app(test_config=None):
     app.register_blueprint(kyc_bp)
     app.register_blueprint(donations_bp)
     app.register_blueprint(requests_bp)
+    app.register_blueprint(admin_bp)
     register_pages(app)
 
     @app.after_request
