@@ -1,34 +1,48 @@
-<div class="stats-container">
+{% extends "base.html" %}
+{% block title %}Dashboard | TenasShare{% endblock %}
 
-    <div class="stat-card">
-        <h3>Total Donations</h3>
-        <p>{{ stats.total }}</p>
+{% block content %}
+<div class="dashboard-container">
+
+    <div class="dashboard-header">
+        <h1>Welcome, {{ user.name }} 👋</h1>
+        <p>Make a difference today. Share food, spread kindness.</p>
     </div>
 
-    <div class="stat-card">
-        <h3>Available</h3>
-        <p>{{ stats.available or 0 }}</p>
-    </div>
+    <div class="dashboard-grid">
 
-    <div class="stat-card">
-        <h3>Collected</h3>
-        <p>{{ stats.collected or 0 }}</p>
-    </div>
+        <div class="dashboard-card">
+            <h3>Donate Food</h3>
+            <p>Share surplus food with people who need it.</p>
+            <a href="{{ url_for('donations.create_donation') }}" class="btn btn-primary">
+                Donate Now
+            </a>
+        </div>
 
-    <div class="stat-card">
-        <h3>Cancelled</h3>
-        <p>{{ stats.cancelled or 0 }}</p>
-    </div>
+        <div class="dashboard-card">
+            <h3>Browse Donations</h3>
+            <p>Discover available food donations near you.</p>
+            <a href="{{ url_for('donations.list_donations') }}" class="btn btn-primary">
+                Explore Food
+            </a>
+        </div>
 
+        <div class="dashboard-card">
+            <h3>My Donations</h3>
+            <p>Track the food you have shared.</p>
+            <a href="{{ url_for('donations.my_donations') }}" class="btn btn-primary">
+                View My Donations
+            </a>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>My Requests</h3>
+            <p>Manage your food collection requests.</p>
+            <a href="{{ url_for('requests.my_requests') }}" class="btn btn-primary">
+                View Requests
+            </a>
+        </div>
+
+    </div>
 </div>
-<div class="dashboard-actions">
-
-    <a href="{{ url_for('new_donation') }}" class="btn">
-        Donate Food
-    </a>
-
-    <a href="{{ url_for('donation') }}" class="btn">
-        Browse Donations
-    </a>
-
-</div>
+{% endblock %}
