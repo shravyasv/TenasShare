@@ -1,48 +1,55 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - TenasShare</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
+{% extends "base.html" %}
 
-<header>
-    <h1>🍲 TenasShare</h1>
-    <p>Share Food, Share Hope</p>
+{% block title %}Create Account | TenasShare{% endblock %}
 
-    <nav>
-        <a href="{{ url_for('index') }}">Home</a>
-        <a href="{{ url_for('login') }}">Login</a>
-    </nav>
-</header>
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card">
+        <div class="auth-header">
+            <div class="auth-brand">TenasShare</div>
+            <h1>Create your account</h1>
+            <p>Join a community that believes food is meant to be shared.</p>
+        </div>
 
-<main>
-    <form method="POST" action="{{ url_for('register') }}">
-        <h2>Create Account ❤️</h2>
-        <p style="text-align:center;">Join us in reducing food waste</p>
+        <form method="POST" action="{{ url_for('auth.register') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-        <input type="text" name="name" placeholder="Full name" required>
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    placeholder="Choose a username"
+                    minlength="3"
+                    maxlength="40"
+                    autocomplete="username"
+                    required
+                >
+            </div>
 
-        <input type="email" name="email" placeholder="Email address" required>
+            <div class="form-group">
+                <label for="email">Email address</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="you@example.com"
+                    autocomplete="email"
+                    required
+                >
+            </div>
 
-        <input type="password" name="password" placeholder="Create password" required minlength="6">
+            <button type="submit" class="btn btn-primary auth-submit">
+                Continue
+            </button>
+        </form>
 
-        <input type="password" name="confirm_password" placeholder="Confirm password" required minlength="6">
-
-        <button type="submit" style="width:100%;">Register</button>
-
-        <p style="text-align:center; margin-top:15px;">
-            Already have an account?
-            <a href="{{ url_for('login') }}">Login</a>
-        </p>
-    </form>
-</main>
-
-<footer>
-    <p>© 2026 TenasShare | Every meal matters.</p>
-</footer>
-
-</body>
-</html>
+        <div class="auth-footer">
+            <p>Already have an account?
+                <a href="{{ url_for('auth.login') }}">Sign in</a>
+            </p>
+        </div>
+    </div>
+</section>
+{% endblock %}
