@@ -22,6 +22,9 @@
                     <button type="submit" class="logout-btn">Logout</button>
                 </form>
             {% else %}
+             {% if session.get('email', '').lower() == config.get('ADMIN_EMAIL', '').lower() %}
+                <a href="{{ url_for('admin.dashboard') }}">Admin Dashboard</a>
+            {% endif %}
                 <a href="{{ url_for('auth.login') }}">Login</a>
                 <a href="{{ url_for('auth.register') }}" class="register-btn">Register</a>
             {% endif %}
