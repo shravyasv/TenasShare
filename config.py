@@ -14,7 +14,12 @@ class Config:
     if not SECRET_KEY:
         raise RuntimeError("SECRET_KEY is missing in .env")
 
-    DATABASE = BASE_DIR / "instance" / "tenasshare.db"
+    DATABASE = Path(
+        os.getenv(
+            "DATABASE_PATH",
+            str(BASE_DIR / "instance" / "tenasshare.db")
+        )
+    )
 
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024
 
