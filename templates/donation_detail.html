@@ -6,7 +6,7 @@
 
     <div class="detail-container">
 
-        <a href="{{ url_for('donations.list_donations') }}" class="back-link">
+        <a href="{{ url_for('browse_donations') }}" class="back-link">
             &larr; Back to Donations
         </a>
 
@@ -15,7 +15,7 @@
             <div class="detail-image-section">
                 {% if donation.images %}
                     <img
-                        src="{{ url_for('static', filename=donation.images[0].image) }}"
+                        src="{{ donation.images[0].image }}"
                         alt="{{ donation.food_name }}"
                         class="detail-food-image"
                     >
@@ -90,10 +90,14 @@
 
                 {% if session.get('user_id') %}
                     {% if session.get('user_id') != donation.donor_id %}
-                    <a href="{{ url_for('requests.create_request', donation_id=donation.id) }}"
-                       class="btn btn-primary detail-request-btn">
-                        Request This Donation
-                    </a>
+                    <form method="POST" action="{{ url_for('requests.create_request') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="response_format" value="html">
+                        <input type="hidden" name="donation_id" value="{{ donation.id }}">
+                        <button type="submit" class="btn btn-primary detail-request-btn">
+                            Request This Donation
+                        </button>
+                    </form>
                     {% else %}
                     <p class="owner-notice">This is your donation.</p>
                     {% endif %}
