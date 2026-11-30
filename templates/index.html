@@ -1,47 +1,73 @@
 {% extends "base.html" %}
 
-{% block title %}Home | TenasShare{% endblock %}
+{% block title %}TenasShare | Share Food, Spread Kindness{% endblock %}
 
 {% block content %}
-
 <section class="hero">
-
     <div class="hero-content">
+        <span class="hero-tag">FOOD SHARING • COMMUNITY • CARE</span>
 
-        <span class="hero-tag">Together against food waste 🌱</span>
-
-        <h1>Don't Waste Food.<br>Share <span>Hope.</span></h1>
+        <h1>Good food deserves<br>another chance.</h1>
 
         <p>
-            Connect people who have surplus food with those who need it.
-            Every meal shared makes a difference. Join TenasShare
-            and turn extra food into someone's happiness.
+            Connect surplus food with people who need it.
+            Share a meal, reduce waste, and make a difference
+            in your community.
         </p>
 
-        <div class="hero-buttons">
-
-            <a href="{{ url_for('register') }}" class="btn btn-primary">
-                Get Started →
+        <div class="hero-actions">
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary">
+                Get Started
             </a>
 
-            <a href="{{ url_for('login') }}" class="btn btn-secondary">
-                Login
+            <a href="{{ url_for('auth.login') }}" class="btn btn-secondary">
+                Sign In
             </a>
-
         </div>
-
     </div>
 
-
-    <div class="hero-image">
-
-        <img
-            src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=85"
-            alt="Freshly prepared food ready to be shared"
-        >
-
+    <div class="hero-visual">
+        <div class="food-card">
+            <div class="food-emoji">🥗</div>
+            <h3>Share what you can.</h3>
+            <p>Someone nearby might need it.</p>
+        </div>
     </div>
-
 </section>
 
+<section class="features">
+    <div class="section-heading">
+        <span>OUR PURPOSE</span>
+        <h2>Small actions. Real impact.</h2>
+        <p>Making food sharing simple, meaningful and accessible.</p>
+    </div>
+
+    <div class="feature-grid">
+        <div class="feature-card">
+            <div class="feature-icon">🍲</div>
+            <h3>Share Food</h3>
+            <p>List surplus food that is safe to consume and available for others.</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">🤝</div>
+            <h3>Request Food</h3>
+            <p>Discover available food and request what you genuinely need.</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">🌱</div>
+            <h3>Reduce Waste</h3>
+            <p>Give surplus food a purpose instead of letting it go to waste.</p>
+        </div>
+    </div>
+</section>
+
+<section class="cta-section">
+    <h2>One share can make someone's day.</h2>
+    <p>Be part of a community that believes food is meant to be shared.</p>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary">
+        Join TenasShare
+    </a>
+</section>
 {% endblock %}
