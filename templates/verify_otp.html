@@ -8,10 +8,10 @@
         <div class="auth-header">
             <div class="auth-brand">TenasShare</div>
             <h1>Verify your email</h1>
-            <p>Enter the 4-digit code sent to your email address.</p>
+            <p>Enter the {{ otp_length }}-digit code sent to your email address.</p>
         </div>
 
-        <form method="POST" action="{{ url_for('auth.verify_signup') }}">
+        <form method="POST" action="{{ verify_action }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <div class="form-group">
@@ -20,11 +20,11 @@
                     type="text"
                     id="otp"
                     name="otp"
-                    placeholder="0000"
+                    placeholder="{{ '0' * otp_length }}"
                     inputmode="numeric"
-                    pattern="[0-9]{4}"
-                    maxlength="4"
-                    minlength="4"
+                    pattern="[0-9]{{ '{' ~ otp_length ~ '}' }}"
+                    maxlength="{{ otp_length }}"
+                    minlength="{{ otp_length }}"
                     autocomplete="one-time-code"
                     required
                 >
@@ -35,7 +35,7 @@
             </button>
         </form>
 
-        <form method="POST" action="{{ url_for('auth.resend_signup_otp') }}">
+        <form method="POST" action="{{ resend_action }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <button type="submit" class="btn btn-secondary auth-submit">
