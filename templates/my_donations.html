@@ -5,12 +5,12 @@
 <section class="my-donations-page">
 
     <div class="my-donations-header">
-        <span class="form-tag">DONOR DASHBOARD</span>
+        <span class="eyebrow">YOUR LISTINGS</span>
         <h1>My Donations</h1>
-        <p>Track the food you've shared and the difference you're making.</p>
+        <p>Review the food you have shared.</p>
 
         <a href="{{ url_for('donations.create_donation') }}" class="btn btn-primary">
-            + Share Food
+            New donation
         </a>
     </div>
 
@@ -85,10 +85,10 @@
         <div class="my-donations-empty">
             <div class="empty-icon">♡</div>
             <h2>You haven't shared any food yet</h2>
-            <p>Your donations will appear here once you share food with the community.</p>
+            <p>Your food listings will appear here.</p>
 
             <a href="{{ url_for('donations.create_donation') }}" class="btn btn-primary">
-                Create Your First Donation
+                Create donation
             </a>
         </div>
 
