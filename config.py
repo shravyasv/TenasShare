@@ -10,6 +10,7 @@ BASE_DIR = Path(__file__).resolve().parent
 
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY")
+    ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip().lower()
 
     if not SECRET_KEY:
         raise RuntimeError("SECRET_KEY is missing in .env")
