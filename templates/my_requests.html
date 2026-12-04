@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}My Requests | TenasShare{% endblock %}
+
+{% block content %}
+<section class="my-donations-page">
+
+    <div class="my-donations-header">
+        <span class="eyebrow">YOUR ACTIVITY</span>
+        <h1>My Requests</h1>
+        <p>Track food requests you have submitted.</p>
+
+        <a href="{{ url_for('browse_donations') }}" class="btn btn-primary">
+            Browse Donations
+        </a>
+    </div>
+
+    <div class="my-donations-container">
+
+        {% if requests %}
+
+        <div class="my-donations-grid">
+
+            {% for item in requests %}
+            <article class="my-donation-card">
+                <div class="my-donation-content">
+                    <div class="my-donation-top">
+                        <span class="donation-status status-{{ item.status|lower }}">
+                            {{ item.status|replace('_', ' ')|capitalize }}
+                        </span>
+                    </div>
+
+                    <h2>{{ item.food_name }}</h2>
+
+                    <p class="my-donation-location">
+                        <strong>Pickup:</strong> {{ item.pickup_place }}
+                    </p>
+
+                    <p class="my-donation-expiry">
+                        <strong>Consume before:</strong> {{ item.consume_by }}
+                    </p>
+
+                    {% if item.request_message %}
+                    <p class="my-donation-description">
+                        {{ item.request_message }}
+                    </p>
+                    {% endif %}
+
+                    <div class="my-donation-actions">
+                        <a href="{{ url_for('donation_page', donation_id=item.donation_id) }}"
+                           class="btn btn-secondary">
+                            View Donation
+                        </a>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="my-donations-empty">
+            <h2>You have not requested any food yet</h2>
+            <p>Your submitted requests will appear here.</p>
+            <a href="{{ url_for('browse_donations') }}" class="btn btn-primary">
+                Browse food
+            </a>
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+{% endblock %}

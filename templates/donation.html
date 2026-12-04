@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Donate Food | TenasShare{% endblock %}
+
+{% block content %}
+<section class="donation-form-section">
+    <div class="donation-form-card">
+
+        <div class="form-heading">
+            <span class="form-tag">FOOD DONATION</span>
+            <h1>Share Food, Spread Kindness.</h1>
+            <p>Make your surplus food count. Fill in the details to share a meal with someone in need.</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('donations.create_donation') }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="food_name">Food Name</label>
+                <input type="text" id="food_name" name="food_name" placeholder="e.g. Vegetable rice, Chapati" maxlength="100" required>
+            </div>
+
+            <div class="form-group">
+                <label for="category">Food Category</label>
+                <select id="category" name="category" required>
+                    <option value="" disabled selected>Select category</option>
+                    <option value="Cooked Meals">Cooked Meals</option>
+                    <option value="Rice & Grains">Rice & Grains</option>
+                    <option value="Fruits">Fruits</option>
+                    <option value="Vegetables">Vegetables</option>
+                    <option value="Bakery">Bakery</option>
+                    <option value="Packaged Food">Packaged Food</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="quantity">Quantity</label>
+                <input type="text" id="quantity" name="quantity" placeholder="e.g. 20 meal boxes or 5 kg" maxlength="50" required>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Food Description</label>
+                <textarea id="description" name="description" rows="4" maxlength="1000" placeholder="Describe the food, ingredients, allergens, or special details"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="prepared_at">Prepared Date & Time</label>
+                <input type="datetime-local" id="prepared_at" name="prepared_at" required>
+            </div>
+
+            <div class="form-group">
+                <label for="expiry_time">Available Until</label>
+                <input type="datetime-local" id="expiry_time" name="expiry_time" required>
+            </div>
+
+            <div class="form-group">
+                <label for="pickup_location">Pickup Location</label>
+                <input type="text" id="pickup_location" name="pickup_location" placeholder="Enter pickup address" maxlength="250" required>
+            </div>
+
+            <div class="form-group">
+                <label for="food_image">Food Image (Optional)</label>
+                <input type="file" id="food_image" name="food_image" accept="image/png,image/jpeg,image/webp">
+                <small>Upload a clear image of the food.</small>
+            </div>
+
+            <div class="form-group consent-group">
+                <label>
+                    <input type="checkbox" name="food_safety_confirmed" value="yes" required>
+            I confirm that the food is properly handled and suitable for donation.
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Publish Donation
+            </button>
+
+        </form>
+
+    </div>
+</section>
+{% endblock %}

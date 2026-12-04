@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Donor Verification | TenasShare{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card">
+        <div class="auth-header">
+            <div class="auth-brand">TenasShare</div>
+            <h1>Donor verification</h1>
+            <p>Current status: {{ record.status if record else user_kyc_status }}</p>
+        </div>
+
+        {% if record and record.admin_notes %}
+        <p>{{ record.admin_notes }}</p>
+        {% endif %}
+
+        {% if user_kyc_status != 'approved' and (not record or record.status != 'pending') %}
+        <form method="POST" action="{{ url_for('kyc.submit_kyc') }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="response_format" value="html">
+
+            <div class="form-group">
+                <label for="legal_name">Legal name</label>
+                <input type="text" id="legal_name" name="legal_name" maxlength="150" required>
+            </div>
+
+            <div class="form-group">
+                <label for="document_type">Document type</label>
+                <select id="document_type" name="document_type" required>
+                    <option value="">Select a document</option>
+                    <option value="aadhaar">Aadhaar</option>
+                    <option value="passport">Passport</option>
+                    <option value="driving_licence">Driving licence</option>
+                    <option value="voter_id">Voter ID</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="document_number">Document number</label>
+                <input type="text" id="document_number" name="document_number" maxlength="80" required>
+            </div>
+
+            <div class="form-group">
+                <label for="address">Address</label>
+                <textarea id="address" name="address" rows="3" maxlength="1000" required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="document">Document file</label>
+                <input type="file" id="document" name="document" accept=".pdf,.png,.jpg,.jpeg,.webp" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Submit verification</button>
+        </form>
+        {% elif user_kyc_status == 'approved' %}
+        <p>Your donor verification is approved. You can share food.</p>
+        <a href="{{ url_for('donations.create_donation') }}" class="btn btn-primary">Donate Food</a>
+        {% else %}
+        <p>Your documents are under review.</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

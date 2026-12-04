@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Donate Food - TenasShare</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header>
+    <h1>🍲 TenasShare</h1>
+    <p>Share Food, Share Hope</p>
+
+    <nav>
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    </nav>
+</header>
+
+<main>
+    <form method="POST" action="{{ url_for('donations.create_donation') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <h2>Donate Food ❤️</h2>
+        <p style="text-align:center;">Fill in the details of the food you want to share.</p>
+
+        <input type="text" name="food_name" placeholder="Food name" required>
+
+        <input type="text" name="quantity" placeholder="Quantity (e.g. 20 meals, 5 kg)" required>
+
+        <select name="category" required>
+            <option value="">Select food type</option>
+            <option value="Cooked Meals">Cooked Meals</option>
+            <option value="Fruits">Fruits</option>
+            <option value="Vegetables">Vegetables</option>
+            <option value="Bakery">Bakery</option>
+            <option value="Packaged Food">Packaged Food</option>
+            <option value="Other">Other</option>
+        </select>
+
+        <input type="text" name="pickup_location" placeholder="Pickup location" required>
+
+        <input type="datetime-local" name="expiry_time" required>
+
+        <textarea name="description" placeholder="Additional details (optional)" rows="4"></textarea>
+
+        <label>
+            <input type="checkbox" name="food_safety_confirmed" value="yes" required>
+            I confirm that the food is properly handled and suitable for donation.
+        </label>
+
+        <button type="submit" style="width:100%;">Submit Donation</button>
+
+        <p style="text-align:center; margin-top:15px;">
+            <a href="{{ url_for('dashboard') }}">Back to Dashboard</a>
+        </p>
+    </form>
+</main>
+
+<footer>
+    <p>© 2026 TenasShare | Every meal matters.</p>
+</footer>
+
+</body>
+</html>
