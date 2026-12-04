@@ -1,0 +1,552 @@
+{% extends "base.html" %}
+{% block title %}Donation Details | TenasShare{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<section class="donation-detail-page">
+<div class="detail-container">
+
+    <a href="{{ url_for('browse_donations') }}" class="back-link">&larr; Back to Donations</a>
+
+    <div class="detail-card">
+
+        <div class="detail-image-section">
+            {% if donation.images %}
+                <img src="{{ donation.images[0].image }}" alt="{{ donation.food_name }}" class="detail-food-image">
+            {% else %}
+                <div class="detail-image-placeholder"><span>Food Donation</span></div>
+            {% endif %}
+        </div>
+
+        <div class="detail-content">
+
+            <span class="detail-status">{{ donation.status|capitalize }}</span>
+            <span class="detail-category">{{ donation.food_category }}</span>
+
+            <h1>{{ donation.food_name }}</h1>
+
+            {% if donation.food_description %}
+                <p class="detail-description">{{ donation.food_description }}</p>
+            {% endif %}
+
+            <div class="detail-information">
+                <div class="detail-item">
+                    <span>Quantity</span>
+                    <strong>{{ donation.quantity }}</strong>
+                </div>
+                <div class="detail-item">
+                    <span>Prepared At</span>
+                    <strong>{{ donation.preparation_time or 'Not specified' }}</strong>
+                </div>
+                <div class="detail-item">
+                    <span>Consume Before</span>
+                    <strong>{{ donation.consume_by }} UTC</strong>
+                </div>
+                <div class="detail-item">
+                    <span>Pickup Location</span>
+                    <strong>{{ donation.pickup_place or 'Log in to see the exact address' }}</strong>
+                </div>
+                {% if donation.storage_instructions %}
+                <div class="detail-item">
+                    <span>Storage Instructions</span>
+                    <strong>{{ donation.storage_instructions }}</strong>
+                </div>
+                {% endif %}
+                {% if donation.allergens %}
+                <div class="detail-item allergen-info">
+                    <span>Allergen Information</span>
+                    <strong>{{ donation.allergens }}</strong>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="detail-safety-note">
+                <strong>Food Safety</strong>
+                <p>Please verify the food condition and suitability before collection. Collect the donation within the stated availability period.</p>
+            </div>
+
+            {% if session.get('user_id') %}
+
+                {% if session.get('user_id') == donation.donor_id %}
+
+                    <p class="owner-notice">This is your donation.</p>
+
+                {% elif existing_request %}
+
+                    <p class="owner-notice">
+                        Your request is <strong>{{ existing_request.status }}</strong>.
+                        <a href="{{ url_for('my_requests_page') }}">View my requests</a>
+                    </p>
+
+                {% elif donation.status != 'available' %}
+
+                    <p class="owner-notice">This donation is no longer available.</p>
+
+                {% else %}
+
+                    <form method="POST" action="{{ url_for('food_requests.create_request') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="response_format" value="html">
+                        <input type="hidden" name="donation_id" value="{{ donation.id }}">
+
+                        <div class="form-group">
+                            <label for="delivery_mode">How will you receive the food?</label>
+                            <select id="delivery_mode" name="delivery_mode" required>
+                                <option value="receiver" selected>I will collect the food</option>
+                                <option value="donor">Donor delivers the food</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" id="delivery_address_group" hidden>
+                            <label for="delivery_address">Delivery address</label>
+                            <textarea id="delivery_address" name="delivery_address" rows="3" maxlength="500"
+                                placeholder="Select your location on the map or type the address"></textarea>
+
+                            <input type="hidden" id="delivery_latitude" name="delivery_latitude">
+                            <input type="hidden" id="delivery_longitude" name="delivery_longitude">
+
+                            <div class="location-actions">
+                                <button type="button" id="use_current_address" class="btn btn-secondary">
+                                    Use My Current Address
+                                </button>
+                                <button type="button" id="clear_delivery_location" class="btn btn-secondary">
+                                    Clear Location
+                                </button>
+                            </div>
+
+                            <p id="location_message" role="status" aria-live="polite"></p>
+
+                            <div id="delivery-map" style="width:100%;height:300px;border-radius:10px;"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="request_message">Message to the donor (optional)</label>
+                            <textarea id="request_message" name="request_message" rows="2" maxlength="500"
+                                placeholder="When can you collect it?"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary detail-request-btn">
+                            Request This Donation
+                        </button>
+                    </form>
+
+                    <script>
+                    (function () {
+                        const deliveryMode = document.getElementById("delivery_mode");
+                        const addressGroup = document.getElementById("delivery_address_group");
+                        const deliveryAddress = document.getElementById("delivery_address");
+                        const latInput = document.getElementById("delivery_latitude");
+                        const lngInput = document.getElementById("delivery_longitude");
+                        const locationButton = document.getElementById("use_current_address");
+                        const clearButton = document.getElementById("clear_delivery_location");
+                        const locationMessage = document.getElementById("location_message");
+
+                        if (!deliveryMode || !addressGroup || !deliveryAddress || !latInput ||
+                            !lngInput || !locationButton || !clearButton || !locationMessage) {
+                            return;
+                        }
+
+                        const defaultCenter = [12.9141, 74.8560]; // Mangaluru
+                        let map = null;
+                        let marker = null;
+
+                        if (typeof L !== "undefined") {
+                            map = L.map("delivery-map").setView(defaultCenter, 13);
+
+                            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                                maxZoom: 19,
+                                attribution: "&copy; OpenStreetMap contributors"
+                            }).addTo(map);
+
+                            map.on("click", function (event) {
+                                setPoint(event.latlng.lat, event.latlng.lng);
+                            });
+                        } else {
+                            locationMessage.textContent =
+                                "The map could not load. You can still use your current address or type it.";
+                        }
+
+                        async function fillAddress(lat, lon) {
+                            locationMessage.textContent = "Finding address…";
+                            try {
+                                const url = new URL(
+                                    "{{ url_for('donations.reverse_geocode') }}",
+                                    window.location.origin
+                                );
+                                url.searchParams.set("lat", lat.toString());
+                                url.searchParams.set("lon", lon.toString());
+
+                                const response = await fetch(url);
+                                const data = await response.json();
+
+                                if (!response.ok || !data.success || !data.address) {
+                                    throw new Error(data.error || "Could not find your address.");
+                                }
+
+                                deliveryAddress.value = data.address;
+                                locationMessage.textContent =
+                                    "Address filled in. Please check it before submitting.";
+                            } catch (error) {
+                                locationMessage.textContent =
+                                    error.message || "Could not find the address. Please enter it manually.";
+                            }
+                        }
+
+                        function setPoint(lat, lon, zoom) {
+                            latInput.value = lat.toFixed(6);
+                            lngInput.value = lon.toFixed(6);
+
+                            if (map) {
+                                if (marker) {
+                                    marker.setLatLng([lat, lon]);
+                                } else {
+                                    marker = L.marker([lat, lon], { draggable: true }).addTo(map);
+                                    marker.on("dragend", function () {
+                                        const p = marker.getLatLng();
+                                        setPoint(p.lat, p.lng, map.getZoom());
+                                    });
+                                }
+                                map.setView([lat, lon], zoom || 16);
+                            }
+
+                            fillAddress(lat, lon);
+                        }
+
+                        function updateDeliveryAddress() {
+                            const donorDelivers = deliveryMode.value === "donor";
+
+                            addressGroup.hidden = !donorDelivers;
+                            deliveryAddress.disabled = !donorDelivers;
+                            latInput.disabled = !donorDelivers;
+                            lngInput.disabled = !donorDelivers;
+                            deliveryAddress.required = donorDelivers;
+
+                            if (donorDelivers) {
+                                if (map) {
+                                    setTimeout(function () { map.invalidateSize(); }, 150);
+                                }
+                            } else {
+                                deliveryAddress.value = "";
+                                latInput.value = "";
+                                lngInput.value = "";
+                                locationMessage.textContent = "";
+                                if (marker && map) {
+                                    map.removeLayer(marker);
+                                    marker = null;
+                                }
+                            }
+                        }
+
+                        deliveryMode.addEventListener("change", updateDeliveryAddress);
+                        updateDeliveryAddress();
+
+                        locationButton.addEventListener("click", function () {
+                            if (!navigator.geolocation) {
+                                locationMessage.textContent =
+                                    "Location is not supported by this browser.";
+                                return;
+                            }
+
+                            locationButton.disabled = true;
+                            locationMessage.textContent = "Getting your location…";
+
+                            navigator.geolocation.getCurrentPosition(
+                                function (position) {
+                                    locationButton.disabled = false;
+                                    setPoint(position.coords.latitude, position.coords.longitude);
+                                },
+                                function (error) {
+                                    locationButton.disabled = false;
+                                    if (error.code === error.PERMISSION_DENIED) {
+                                        locationMessage.textContent =
+                                            "Location permission was denied. Allow it, tap the map, or type your address.";
+                                    } else {
+                                        locationMessage.textContent =
+                                            "Could not get your location. Tap the map or type your address.";
+                                    }
+                                },
+                                { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+                            );
+                        });
+
+                        clearButton.addEventListener("click", function () {
+                            if (marker && map) {
+                                map.removeLayer(marker);
+                                marker = null;
+                            }
+                            latInput.value = "";
+                            lngInput.value = "";
+                            deliveryAddress.value = "";
+                            if (map) {
+                                map.setView(defaultCenter, 13);
+                            }
+                            locationMessage.textContent =
+                                "Location cleared. Tap the map to choose a location.";
+                        });
+                    })();
+                    </script>
+
+                {% endif %}
+
+            {% else %}
+
+                <a href="{{ url_for('auth.login') }}" class="btn btn-primary detail-request-btn">
+                    Login to Request Food
+                </a>
+
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
+</section>
+
+{% if session.get('user_id') and (session.get('user_id') == donation.donor_id or existing_request) %}
+<section class="location-tracking">
+    <h2>Live Pickup Location</h2>
+
+    <p>Share your location with the other participant to coordinate the food pickup.</p>
+
+    <div class="tracking-controls">
+        <button type="button" id="startTracking" class="btn btn-secondary">
+            Start Sharing Location
+        </button>
+
+        <button type="button" id="stopTracking" class="btn btn-secondary" disabled>
+            Stop Sharing Location
+        </button>
+    </div>
+
+    <p id="trackingStatus" role="status">Location sharing is off.</p>
+
+    <div id="pickupMap" style="width:100%;height:350px;border-radius:10px;"></div>
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const donationId = {{ donation.id | tojson }};
+    const csrfToken = {{ csrf_token() | tojson }};
+
+    const startButton = document.getElementById("startTracking");
+    const stopButton = document.getElementById("stopTracking");
+    const statusText = document.getElementById("trackingStatus");
+
+    let watchId = null;
+    let pollingId = null;
+    let lastSent = 0;
+    let didFit = false;
+
+    const markers = {};
+
+    const map = L.map("pickupMap").setView([12.9141, 74.8560], 12);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    const meetingIcon = L.divIcon({
+        className: "meeting-marker",
+        html: "<div style='background:#198754;color:white;padding:8px;border-radius:50%;font-weight:bold;'>M</div>",
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+    });
+
+    async function sendLocation(latitude, longitude) {
+        const response = await fetch(`/api/donations/${donationId}/location`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrfToken
+            },
+            body: JSON.stringify({ latitude: latitude, longitude: longitude })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Unable to share location.");
+        }
+
+        return result;
+    }
+
+    function updateMarker(name, location, label, color) {
+        if (!location) {
+            if (markers[name]) {
+                map.removeLayer(markers[name]);
+                delete markers[name];
+            }
+            return;
+        }
+
+        const coordinates = [location.latitude, location.longitude];
+
+        if (!markers[name]) {
+            markers[name] = L.circleMarker(coordinates, {
+                radius: 9,
+                color: color,
+                fillColor: color,
+                fillOpacity: 0.9
+            }).addTo(map);
+        } else {
+            markers[name].setLatLng(coordinates);
+        }
+
+        markers[name].bindTooltip(label);
+    }
+
+    function updateMeetingPoint(point) {
+        if (!point) {
+            if (markers.meeting) {
+                map.removeLayer(markers.meeting);
+                delete markers.meeting;
+            }
+            return;
+        }
+
+        const coordinates = [point.latitude, point.longitude];
+
+        if (!markers.meeting) {
+            markers.meeting = L.marker(coordinates, { icon: meetingIcon }).addTo(map);
+        } else {
+            markers.meeting.setLatLng(coordinates);
+        }
+
+        markers.meeting.bindTooltip("Suggested meeting point");
+    }
+
+    async function loadLocations() {
+        try {
+            const response = await fetch(`/api/donations/${donationId}/locations`);
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Unable to load locations.");
+            }
+
+            updateMarker("donor", result.donor, "Donor", "#0d6efd");
+            updateMarker("receiver", result.receiver, "Receiver", "#dc3545");
+            updateMeetingPoint(result.meeting_point);
+
+            const points = [];
+
+            [result.donor, result.receiver, result.meeting_point].forEach(function (p) {
+                if (p) {
+                    points.push([p.latitude, p.longitude]);
+                }
+            });
+
+            // Fit the view only the first time, so users can pan and zoom freely.
+            if (points.length > 0 && !didFit) {
+                map.fitBounds(L.latLngBounds(points), {
+                    padding: [40, 40],
+                    maxZoom: 15
+                });
+                didFit = true;
+            }
+        } catch (error) {
+            statusText.textContent = error.message;
+        }
+    }
+
+    function startSharing() {
+        if (!navigator.geolocation) {
+            statusText.textContent = "Your browser does not support location sharing.";
+            return;
+        }
+
+        if (watchId !== null) {
+            return;
+        }
+
+        statusText.textContent = "Requesting location permission...";
+
+        watchId = navigator.geolocation.watchPosition(
+            async function (position) {
+                const now = Date.now();
+
+                // Send at most once every 5 seconds.
+                if (now - lastSent < 5000) {
+                    return;
+                }
+                lastSent = now;
+
+                try {
+                    await sendLocation(
+                        position.coords.latitude,
+                        position.coords.longitude
+                    );
+
+                    statusText.textContent = "Your location is being shared.";
+                    await loadLocations();
+                } catch (error) {
+                    statusText.textContent = error.message;
+                }
+            },
+
+            function (error) {
+                statusText.textContent = "Location error: " + error.message;
+                stopSharing();
+            },
+
+            {
+                enableHighAccuracy: true,
+                maximumAge: 5000,
+                timeout: 15000
+            }
+        );
+
+        pollingId = setInterval(loadLocations, 5000);
+
+        startButton.disabled = true;
+        stopButton.disabled = false;
+    }
+
+    async function stopSharing() {
+        if (watchId !== null) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+        }
+
+        if (pollingId !== null) {
+            clearInterval(pollingId);
+            pollingId = null;
+        }
+
+        startButton.disabled = false;
+        stopButton.disabled = true;
+
+        try {
+            const response = await fetch(`/api/donations/${donationId}/location`, {
+                method: "DELETE",
+                headers: { "X-CSRFToken": csrfToken }
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Unable to stop sharing.");
+            }
+
+            statusText.textContent = "Location sharing has stopped.";
+            await loadLocations();
+        } catch (error) {
+            statusText.textContent = error.message;
+        }
+    }
+
+    startButton.addEventListener("click", startSharing);
+    stopButton.addEventListener("click", stopSharing);
+
+    loadLocations();
+});
+</script>
+{% endif %}
+
+{% endblock %}

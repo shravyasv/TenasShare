@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | TenasShare{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <h1>Welcome, {{ user.name }}</h1>
+
+        {% if account_type == "donor" %}
+            <p>
+                Share surplus food and help people in your community.
+            </p>
+        {% elif account_type == "receiver" %}
+            <p>
+                Find available food and follow your requests.
+            </p>
+        {% endif %}
+    </div>
+
+    <!-- Summary Section -->
+    <div class="summary-row">
+
+        {% if account_type == "donor" %}
+
+            <div class="summary-item">
+                <strong>{{ summary.donations }}</strong>
+                <span>Donations shared</span>
+            </div>
+
+            <div class="summary-item">
+                <strong class="status-{{ kyc_status }}">
+                    {{ kyc_status|replace('_', ' ')|capitalize }}
+                </strong>
+                <span>Donor verification</span>
+            </div>
+
+        {% elif account_type == "receiver" %}
+
+            <div class="summary-item">
+                <strong>{{ summary.my_requests }}</strong>
+                <span>My requests</span>
+            </div>
+
+            <div class="summary-item">
+                <strong class="status-{{ kyc_status }}">
+                    {{ kyc_status|replace('_', ' ')|capitalize }}
+                </strong>
+                <span>Receiver verification</span>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+    <!-- Dashboard Cards -->
+    <div class="dashboard-grid">
+
+        {% if account_type == "donor" %}
+
+            <!-- Donor: Donate Food -->
+            <div class="dashboard-card">
+                <h3>Donate Food</h3>
+                <p>
+                    Share surplus food with people who need it.
+                </p>
+
+                <a href="{{ url_for('donations.create_donation') }}"
+                   class="btn btn-primary">
+                    Donate Food
+                </a>
+            </div>
+
+            <!-- Donor: My Donations -->
+            <div class="dashboard-card">
+                <h3>My Donations</h3>
+                <p>
+                    View the food you have shared.
+                </p>
+
+                <a href="{{ url_for('my_donations_page') }}"
+                   class="btn btn-primary">
+                    My Donations
+                </a>
+            </div>
+
+            <!-- Donor: KYC Verification -->
+            <div class="dashboard-card">
+                <h3>KYC Verification</h3>
+                <p>
+                    Submit or check your donor verification.
+                </p>
+
+                <a href="{{ url_for('kyc_page') }}"
+                   class="btn btn-primary">
+                    KYC Verification
+                </a>
+            </div>
+
+        {% elif account_type == "receiver" %}
+
+            <!-- Receiver: Browse Food -->
+            <div class="dashboard-card">
+                <h3>Browse Food</h3>
+                <p>
+                    Search and browse available food donations
+                    in your community.
+                </p>
+
+                <a href="{{ url_for('browse_donations') }}"
+                   class="btn btn-primary">
+                    Browse Food
+                </a>
+            </div>
+
+            <!-- Receiver: My Requests -->
+            <div class="dashboard-card">
+                <h3>My Requests</h3>
+                <p>
+                    View and track the food you have requested.
+                </p>
+
+                <a href="{{ url_for('my_requests_page') }}"
+                   class="btn btn-primary">
+                    My Requests
+                </a>
+            </div>
+
+            <!-- Receiver: KYC Verification -->
+            <div class="dashboard-card">
+                <h3>KYC Verification</h3>
+                <p>
+                    Submit or check your receiver verification.
+                </p>
+
+                <a href="{{ url_for('kyc_page') }}"
+                   class="btn btn-primary">
+                    KYC Verification
+                </a>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+{% endblock %}

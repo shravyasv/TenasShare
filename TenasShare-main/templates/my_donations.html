@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}My Donations | TenasShare{% endblock %}
+
+{% block content %}
+<section class="my-donations-page">
+
+    <div class="my-donations-header">
+        <span class="form-tag">DONOR DASHBOARD</span>
+        <h1>My Donations</h1>
+        <p>Track the food you've shared and the difference you're making.</p>
+
+        <a href="{{ url_for('donations.create_donation') }}" class="btn btn-primary">
+            + Share Food
+        </a>
+    </div>
+
+    <div class="my-donations-container">
+
+        {% if donations %}
+
+        <div class="my-donations-grid">
+
+            {% for donation in donations %}
+            <article class="my-donation-card">
+
+                <div class="my-donation-image">
+                    {% if donation.images %}
+                    <img
+                        src="{{ donation.images[0].image }}"
+                        alt="{{ donation.food_name }}"
+                    >
+                    {% else %}
+                    <div class="donation-image-placeholder">
+                        <span>No Image Available</span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="my-donation-content">
+
+                    <div class="my-donation-top">
+                        <span class="donation-category">{{ donation.food_category }}</span>
+
+                        <span class="donation-status status-{{ donation.status|lower }}">
+                            {{ donation.status|replace('_', ' ')|capitalize }}
+                        </span>
+                    </div>
+
+                    <h2>{{ donation.food_name }}</h2>
+
+                    <p class="my-donation-quantity">
+                        <strong>Quantity:</strong> {{ donation.quantity }}
+                    </p>
+
+                    <p class="my-donation-location">
+                        <strong>Pickup:</strong> {{ donation.pickup_place }}
+                    </p>
+
+                    <p class="my-donation-expiry">
+                        <strong>Consume before:</strong> {{ donation.consume_by }} UTC
+                    </p>
+
+                    {% if donation.food_description %}
+                    <p class="my-donation-description">
+                        {{ donation.food_description }}
+                    </p>
+                    {% endif %}
+
+                    {% if donation.pending_requests %}
+                    <p class="pending-note">
+                        <a href="{{ url_for('received_requests_page') }}">{{ donation.pending_requests }} pending request{{ '' if donation.pending_requests == 1 else 's' }}</a>
+                    </p>
+                    {% endif %}
+
+                    <div class="my-donation-actions">
+                        <a href="{{ url_for('donation_page', donation_id=donation.id) }}"
+                           class="btn btn-secondary">
+                            View Details
+                        </a>
+                        {% if donation.status in ('available', 'reserved') %}
+                        <form method="POST" action="{{ url_for('donations.cancel_donation', donation_id=donation.id) }}" class="inline-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="response_format" value="html">
+                            <button type="submit" class="btn btn-danger">Cancel</button>
+                        </form>
+                        {% endif %}
+                    </div>
+
+                </div>
+
+            </article>
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="my-donations-empty">
+            <div class="empty-icon">♡</div>
+            <h2>You haven't shared any food yet</h2>
+            <p>Your donations will appear here once you share food with the community.</p>
+
+            <a href="{{ url_for('donations.create_donation') }}" class="btn btn-primary">
+                Create Your First Donation
+            </a>
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+{% endblock %}

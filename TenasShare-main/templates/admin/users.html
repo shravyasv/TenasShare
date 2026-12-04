@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Users | Admin | TenasShare{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <h1>Users</h1>
+    {% include "admin/_nav.html" %}
+    <div class="admin-section">
+        <div class="table-container">
+            <table>
+                <thead><tr><th>ID</th><th>User</th><th>Verification</th><th>Account</th><th>Joined (UTC)</th><th>Action</th></tr></thead>
+                <tbody>
+                {% for u in users %}
+                    <tr>
+                        <td>{{ u.id }}</td>
+                        <td>{{ u.username }}<br>{{ u.email }}</td>
+                        <td>{{ u.kyc_status|replace('_',' ')|capitalize }}</td>
+                        <td><span class="donation-status status-{{ u.account_status }}">{{ u.account_status|capitalize }}</span></td>
+                        <td>{{ u.created_at }}</td>
+                        <td>
+                            {% if u.id != session['user_id'] %}
+                            <form method="POST" action="{{ url_for('admin.set_user_status', user_id=u.id) }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                {% if u.account_status == 'active' %}
+                                <button type="submit" name="status" value="suspended" class="btn btn-danger">Suspend</button>
+                                {% else %}
+                                <button type="submit" name="status" value="active" class="btn btn-primary">Reactivate</button>
+                                {% endif %}
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

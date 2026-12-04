@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="TenasShare connects surplus food with people who need it.">
+
+    <title>{% block title %}TenasShare{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <!-- Skip navigation -->
+    <a href="#main" class="skip-link">
+        Skip to content
+    </a>
+
+    <!-- Navigation -->
+    <header class="navbar">
+
+        <!-- Logo -->
+        <a href="{{ url_for('home') }}" class="logo">
+            TenasShare
+        </a>
+
+        <!-- Navigation visible only after login -->
+        {% if session.get('user_id') %}
+
+            <nav aria-label="Main navigation">
+                <div class="nav-links">
+
+                    <!-- Common navigation -->
+                    <a href="{{ url_for('home') }}">
+                        Home
+                    </a>
+
+                    <!-- Donor Dashboard -->
+                    {% if session.get('account_type') == 'donor' %}
+
+                        <a href="{{ url_for('dashboard') }}">
+                            Dashboard
+                        </a>
+
+                        <a href="{{ url_for('received_requests_page') }}">
+                            Received
+                        </a>
+
+                    {% endif %}
+
+                    <!-- Receiver Dashboard -->
+                    {% if session.get('account_type') == 'receiver' %}
+
+                        <a href="{{ url_for('dashboard') }}">
+                            Dashboard
+                        </a>
+
+                    {% endif %}
+
+                    <!-- Admin Dashboard -->
+                    {% if is_admin_user %}
+
+                        <a href="{{ url_for('admin.dashboard') }}">
+                            Admin 
+                        </a>
+
+                    {% endif %}
+
+                    <!-- Common alerts -->
+                    <a href="{{ url_for('notifications_page') }}">
+                        Alerts
+                    </a>
+
+                    <!-- Logout -->
+                    <form
+                        action="{{ url_for('auth.logout') }}"
+                        method="POST"
+                        class="logout-form"
+                    >
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        >
+
+                        <button
+                            type="submit"
+                            class="logout-button"
+                        >
+                            Logout
+                        </button>
+                    </form>
+
+                </div>
+            </nav>
+
+        {% endif %}
+
+    </header>
+
+    <!-- Main content -->
+    <main class="container" id="main">
+
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% for category, message in messages %}
+
+                <div class="alert {{ category }}" role="alert">
+                    {{ message }}
+                </div>
+
+            {% endfor %}
+
+        {% endwith %}
+
+        <!-- Page content -->
+        {% block content %}{% endblock %}
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+
+        <p>
+            © 2026 TenasShare · Share food, reduce waste.
+        </p>
+
+    </footer>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

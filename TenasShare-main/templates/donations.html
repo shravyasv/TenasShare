@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Available Donations | TenasShare{% endblock %}
+
+{% block content %}
+<section class="donations-page">
+
+    <div class="donations-header">
+        <span class="form-tag">COMMUNITY FOOD SHARING</span>
+        <h1>Available Food Donations</h1>
+        <p>Discover food shared by your community. Every donation makes a difference.</p>
+    </div>
+
+    <form method="GET" action="{{ url_for('browse_donations') }}" class="filter-bar">
+        <input type="search" name="q" value="{{ search }}" placeholder="Search food…" maxlength="100" aria-label="Search food">
+        <select name="category" aria-label="Category">
+            <option value="">All categories</option>
+            {% for name in categories %}
+            <option value="{{ name }}" {% if name == selected_category %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        {% if search or selected_category %}
+        <a href="{{ url_for('browse_donations') }}" class="btn btn-secondary">Clear</a>
+        {% endif %}
+    </form>
+
+    <div class="donations-container">
+        {% if donations %}
+        <p class="result-count">{{ total }} donation{{ '' if total == 1 else 's' }} available</p>
+
+        <div class="donations-grid">
+            {% for donation in donations %}
+            <div class="donation-card">
+                {% if donation.images %}
+                <div class="donation-image">
+                    <img src="{{ donation.images[0].image }}" alt="{{ donation.food_name }}" loading="lazy">
+                </div>
+                {% else %}
+                <div class="donation-image-placeholder"><span>Food Donation</span></div>
+                {% endif %}
+
+                <div class="donation-card-content">
+                    <span class="donation-category">{{ donation.food_category }}</span>
+                    <h2>{{ donation.food_name }}</h2>
+                    <p class="donation-quantity"><strong>Quantity:</strong> {{ donation.quantity }}</p>
+
+                    {% if donation.food_description %}
+                    <p class="donation-description">{{ donation.food_description }}</p>
+                    {% endif %}
+
+                    <div class="donation-info">
+                        <p>
+                            <strong>Pickup Location</strong>
+                            <span>{{ donation.pickup_place or 'Log in to see the address' }}</span>
+                        </p>
+                        <p>
+                            <strong>Available Until</strong>
+                            <span>{{ donation.consume_by }} UTC</span>
+                        </p>
+                    </div>
+
+                    <div class="donation-card-footer">
+                        <span class="available-status">Available</span>
+                        <a href="{{ url_for('donation_page', donation_id=donation.id) }}" class="btn btn-secondary">View Details</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if total_pages > 1 %}
+        <nav class="pagination" aria-label="Pagination">
+            {% if page > 1 %}
+            <a class="btn btn-secondary" href="{{ url_for('browse_donations', q=search, category=selected_category, page=page-1) }}">&larr; Previous</a>
+            {% endif %}
+            <span>Page {{ page }} of {{ total_pages }}</span>
+            {% if page < total_pages %}
+            <a class="btn btn-secondary" href="{{ url_for('browse_donations', q=search, category=selected_category, page=page+1) }}">Next &rarr;</a>
+            {% endif %}
+        </nav>
+        {% endif %}
+
+        {% else %}
+        <div class="empty-donations">
+            <h2>No donations available right now</h2>
+            <p>{% if search or selected_category %}Try a different search or category.{% else %}New food donations will appear here as soon as someone shares food.{% endif %}</p>
+            <a href="{{ url_for('donations.create_donation') }}" class="btn btn-primary">Share Food</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

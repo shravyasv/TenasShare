@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Verification | Admin | TenasShare{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <h1>Donor verification</h1>
+    {% include "admin/_nav.html" %}
+    <div class="admin-section">
+        {% if applications %}
+        <div class="table-container">
+            <table>
+                <thead><tr><th>Donor</th><th>Legal name</th><th>Document</th><th>Status</th><th>Notes</th><th>Submitted</th></tr></thead>
+                <tbody>
+                {% for a in applications %}
+                    <tr>
+                        <td>{{ a.username }}<br>{{ a.email }}</td>
+                        <td>{{ a.legal_name }}</td>
+                        <td>{{ a.document_type }}<br>
+                            <a href="{{ url_for('kyc.view_kyc_document', kyc_id=a.id) }}" target="_blank" rel="noopener">View</a></td>
+                        <td><span class="donation-status status-{{ a.status }}">{{ a.status|capitalize }}</span></td>
+                        <td>{{ a.admin_notes or '—' }}</td>
+                        <td>{{ a.submitted_at }} UTC</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}<p>No applications yet.</p>{% endif %}
+    </div>
+</div>
+{% endblock %}

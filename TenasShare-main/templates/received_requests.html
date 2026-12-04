@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Received Requests | TenasShare{% endblock %}
+
+{% block content %}
+<section class="my-donations-page">
+    <div class="my-donations-header">
+        <span class="form-tag">DONOR TOOLS</span>
+        <h1>Received Requests</h1>
+        <p>Review people who asked for your food and confirm handovers.</p>
+    </div>
+
+    <div class="my-donations-container">
+        {% if requests %}
+        <div class="my-donations-grid">
+            {% for item in requests %}
+            <article class="my-donation-card">
+                <div class="my-donation-content">
+                    <div class="my-donation-top">
+                        <span class="donation-status status-{{ item.status|lower }}">{{ item.status|capitalize }}</span>
+                    </div>
+
+                    <h2>{{ item.food_name }}</h2>
+                    <p><strong>Quantity:</strong> {{ item.quantity }}</p>
+                    <p><strong>Requested by:</strong> {{ item.receiver_name }}</p>
+                    {% if item.status == 'accepted' %}
+                    <p><strong>Contact:</strong> {{ item.receiver_email }}</p>
+                    {% endif %}
+                    {% if item.request_message %}
+                    <p class="my-donation-description">“{{ item.request_message }}”</p>
+                    {% endif %}
+
+                    <div class="my-donation-actions">
+                        {% if item.status == 'pending' %}
+                        <form method="POST" action="{{ url_for('food_requests.accept_request', request_id=item.id) }}" class="inline-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="response_format" value="html">
+                            <button type="submit" class="btn btn-primary">Accept</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('food_requests.decline_request', request_id=item.id) }}" class="inline-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="response_format" value="html">
+                            <button type="submit" class="btn btn-danger">Decline</button>
+                        </form>
+                        {% elif item.status == 'accepted' %}
+                        <form method="POST" action="{{ url_for('food_requests.complete_request', request_id=item.id) }}" class="inline-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="response_format" value="html">
+                            <button type="submit" class="btn btn-primary">Mark as collected</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="my-donations-empty">
+            <h2>No requests yet</h2>
+            <p>When someone asks for your food, it will show up here.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

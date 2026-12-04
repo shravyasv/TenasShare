@@ -1,0 +1,805 @@
+{% extends "base.html" %}
+
+{% block title %}Donate Food | TenasShare{% endblock %}
+
+{% block content %}
+
+<section class="donation-page">
+    <div class="form-container">
+
+        <h1>Donate Food</h1>
+        <p>Share surplus food with people who need it.</p>
+
+        <form
+            id="donation-form"
+            method="POST"
+            action="{{ url_for('donations.create_donation') }}"
+            enctype="multipart/form-data"
+        >
+
+            <!-- CSRF Protection -->
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <!-- Food Name -->
+            <div class="form-group">
+                <label for="food_name">Food name</label>
+
+                <input
+                    type="text"
+                    id="food_name"
+                    name="food_name"
+                    required
+                    maxlength="120"
+                    placeholder="Example: Vegetable rice"
+                >
+            </div>
+
+            <!-- Food Category -->
+            <div class="form-group">
+                <label for="category">Food category</label>
+
+                <select
+                    id="category"
+                    name="category"
+                    required
+                >
+                    <option value="">Select a category</option>
+                    <option value="Cooked Food">Cooked Food</option>
+                    <option value="Fruits and Vegetables">
+                        Fruits and Vegetables
+                    </option>
+                    <option value="Bakery">Bakery</option>
+                    <option value="Packaged Food">Packaged Food</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <!-- Quantity -->
+            <div class="form-group">
+                <label for="quantity">Quantity / servings</label>
+
+                <input
+                    type="text"
+                    id="quantity"
+                    name="quantity"
+                    required
+                    maxlength="100"
+                    placeholder="Example: 10 servings"
+                >
+            </div>
+
+            <!-- Description -->
+            <div class="form-group">
+                <label for="description">Description</label>
+
+                <textarea
+                    id="description"
+                    name="description"
+                    rows="4"
+                    required
+                    placeholder="Describe the food and any important details"
+                ></textarea>
+            </div>
+
+            <!-- Prepared Date -->
+            <div class="form-group">
+                <label for="prepared_at">
+                    Prepared date and time
+                </label>
+
+                <input
+                    type="datetime-local"
+                    id="prepared_at"
+                    name="prepared_at"
+                    required
+                >
+            </div>
+
+            <!-- Expiry Date -->
+            <div class="form-group">
+                <label for="expiry_time">Available until</label>
+
+                <input
+                    type="datetime-local"
+                    id="expiry_time"
+                    name="expiry_time"
+                    required
+                >
+            </div>
+
+            <!-- Pickup Location -->
+            <div class="form-group">
+
+                <label for="pickup_location">
+                    Pickup address
+                </label>
+
+                <input
+                    type="text"
+                    id="pickup_location"
+                    name="pickup_location"
+                    required
+                    maxlength="250"
+                    placeholder="Choose a location on the map"
+                    autocomplete="street-address"
+                >
+
+                <p class="location-help">
+                    Select your pickup location on the map.
+                    Your address will be filled automatically.
+                    You can also enter the address manually.
+                </p>
+
+                <!-- Location Buttons -->
+                <div class="location-buttons">
+
+                    <button
+                        type="button"
+                        id="use-current-location"
+                    >
+                        Use My Current Address
+                    </button>
+
+                    <button
+                        type="button"
+                        id="clear-location"
+                    >
+                        Clear Location
+                    </button>
+
+                </div>
+
+                <!-- Location Status -->
+                <p
+                    id="location-status"
+                    role="status"
+                    aria-live="polite"
+                >
+                    Choose your pickup location on the map.
+                </p>
+
+                <!-- Map -->
+                <div
+                    id="pickup-map"
+                    style="
+                        height: 350px;
+                        width: 100%;
+                        border-radius: 10px;
+                    "
+                ></div>
+
+                <!-- Hidden Coordinates -->
+                <input
+                    type="hidden"
+                    id="pickup_latitude"
+                    name="pickup_latitude"
+                >
+
+                <input
+                    type="hidden"
+                    id="pickup_longitude"
+                    name="pickup_longitude"
+                >
+
+            </div>
+
+            <!-- Food Images -->
+            <div class="form-group">
+                <label for="food_image">Food images</label>
+
+                <input
+                    type="file"
+                    id="food_image"
+                    name="food_image"
+                    accept="image/*"
+                    multiple
+                >
+            </div>
+
+            <!-- Food Safety Confirmation -->
+            <div class="form-group">
+
+                <label for="food_safety_confirmed">
+                    <input
+                        type="checkbox"
+                        id="food_safety_confirmed"
+                        name="food_safety_confirmed"
+                        value="yes"
+                        required
+                    >
+
+                    I confirm that the food is safe to consume.
+                </label>
+
+            </div>
+
+            <!-- Submit -->
+            <button type="submit">
+                Submit Donation
+            </button>
+
+        </form>
+
+    </div>
+</section>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<!-- Leaflet CSS -->
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+>
+
+<!-- Leaflet JavaScript -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // -------------------------------------------------
+    // Get HTML Elements
+    // -------------------------------------------------
+
+    const mapElement =
+        document.getElementById("pickup-map");
+
+    const latitudeInput =
+        document.getElementById("pickup_latitude");
+
+    const longitudeInput =
+        document.getElementById("pickup_longitude");
+
+    const addressInput =
+        document.getElementById("pickup_location");
+
+    const statusElement =
+        document.getElementById("location-status");
+
+    const currentLocationButton =
+        document.getElementById("use-current-location");
+
+    const clearLocationButton =
+        document.getElementById("clear-location");
+
+    const donationForm =
+        document.getElementById("donation-form");
+
+
+    // -------------------------------------------------
+    // Check Required Elements
+    // -------------------------------------------------
+
+    if (
+        !mapElement ||
+        !latitudeInput ||
+        !longitudeInput ||
+        !addressInput ||
+        !statusElement ||
+        !currentLocationButton ||
+        !clearLocationButton ||
+        !donationForm
+    ) {
+        console.error(
+            "Some required donation form elements are missing."
+        );
+
+        return;
+    }
+
+
+    // -------------------------------------------------
+    // Default Map Location: Mangaluru
+    // -------------------------------------------------
+
+    const defaultLocation = [12.9141, 74.8560];
+
+    let map = null;
+
+    let marker = null;
+
+    let geocodeRequestId = 0;
+
+    let isGettingCurrentLocation = false;
+
+
+    // -------------------------------------------------
+    // Check Leaflet
+    // -------------------------------------------------
+
+    if (typeof L === "undefined") {
+
+        statusElement.textContent =
+            "Map could not load. Check your internet connection.";
+
+        console.error("Leaflet library could not load.");
+
+        return;
+    }
+
+
+    // -------------------------------------------------
+    // Initialize Map
+    // -------------------------------------------------
+
+    map = L.map("pickup-map").setView(
+        defaultLocation,
+        13
+    );
+
+
+    // -------------------------------------------------
+    // OpenStreetMap Tiles
+    // -------------------------------------------------
+
+    L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            attribution:
+                '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+
+            maxZoom: 19
+        }
+    ).addTo(map);
+
+
+    // -------------------------------------------------
+    // Reverse Geocoding
+    //
+    // Convert latitude and longitude into an address.
+    // -------------------------------------------------
+    async function getAddress(latitude, longitude) {
+    const requestId = ++geocodeRequestId;
+
+    statusElement.textContent = "Finding the pickup address...";
+
+    try {
+        // Calls the Flask reverse-geocoding route.
+        const url = new URL(
+            "{{ url_for('donations.reverse_geocode') }}",
+            window.location.origin
+        );
+
+        url.searchParams.set("lat", latitude.toString());
+        url.searchParams.set("lon", longitude.toString());
+
+        const response = await fetch(url.toString(), {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        });
+
+        // Ignore an older lookup if a newer location was selected.
+        if (requestId !== geocodeRequestId) {
+            return;
+        }
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success || !data.address) {
+            throw new Error(
+                data.message || "Address lookup failed."
+            );
+        }
+
+        // Fill the pickup-address field.
+        addressInput.value = data.address;
+
+        statusElement.textContent =
+            "Pickup address selected: " + data.address;
+
+    } catch (error) {
+        if (requestId !== geocodeRequestId) {
+            return;
+        }
+
+        console.error("Reverse geocoding error:", error);
+
+        statusElement.textContent =
+            "Could not automatically find the address. " +
+            "Your location is selected. Please enter the pickup address manually.";
+    }
+}
+
+    // -------------------------------------------------
+    // Set Selected Location
+    // -------------------------------------------------
+
+    function setLocation(
+        latitude,
+        longitude,
+        zoom = 16
+    ) {
+
+        // Validate coordinates.
+        if (
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180
+        ) {
+
+            statusElement.textContent =
+                "Invalid location. Please select another location.";
+
+            return;
+        }
+
+
+        // Store coordinates.
+        latitudeInput.value =
+            Number(latitude).toFixed(6);
+
+        longitudeInput.value =
+            Number(longitude).toFixed(6);
+
+
+        const selectedLocation = [
+            latitude,
+            longitude
+        ];
+
+
+        // -------------------------------------------------
+        // Create or Update Marker
+        // -------------------------------------------------
+
+        if (marker) {
+
+            marker.setLatLng(selectedLocation);
+
+        } else {
+
+            marker = L.marker(
+                selectedLocation,
+                {
+                    draggable: true
+                }
+            ).addTo(map);
+
+
+            // Update location when marker is moved.
+            marker.on("dragend", function (event) {
+
+                const position =
+                    event.target.getLatLng();
+
+                setLocation(
+                    position.lat,
+                    position.lng,
+                    map.getZoom()
+                );
+
+            });
+
+        }
+
+
+        // Center map on selected location.
+        map.setView(
+            selectedLocation,
+            zoom
+        );
+
+
+        // Automatically find the readable address.
+        getAddress(
+            latitude,
+            longitude
+        );
+    }
+
+
+    // -------------------------------------------------
+    // Select Location by Clicking on Map
+    // -------------------------------------------------
+
+    map.on("click", function (event) {
+
+        setLocation(
+            event.latlng.lat,
+            event.latlng.lng
+        );
+
+    });
+
+
+    // -------------------------------------------------
+    // Use Current Location
+    // -------------------------------------------------
+
+    currentLocationButton.addEventListener(
+        "click",
+        function () {
+
+            if (isGettingCurrentLocation) {
+                return;
+            }
+
+
+            // Check browser support.
+            if (!navigator.geolocation) {
+
+                statusElement.textContent =
+                    "Your browser does not support location access. " +
+                    "Please select a location on the map.";
+
+                return;
+            }
+
+
+            // Geolocation requires HTTPS or localhost.
+            if (
+                window.location.protocol !== "https:" &&
+                window.location.hostname !== "localhost" &&
+                window.location.hostname !== "127.0.0.1"
+            ) {
+
+                statusElement.textContent =
+                    "Location access requires HTTPS. " +
+                    "Please open the website securely or select a location on the map.";
+
+                return;
+            }
+
+
+            isGettingCurrentLocation = true;
+
+            currentLocationButton.disabled = true;
+
+            statusElement.textContent =
+                "Getting your current location...";
+
+
+            navigator.geolocation.getCurrentPosition(
+
+                // Success
+                function (position) {
+
+                    isGettingCurrentLocation = false;
+
+                    currentLocationButton.disabled = false;
+
+
+                    const latitude =
+                        position.coords.latitude;
+
+                    const longitude =
+                        position.coords.longitude;
+
+
+                    setLocation(
+                        latitude,
+                        longitude
+                    );
+
+                },
+
+
+                // Error
+                function (error) {
+
+                    isGettingCurrentLocation = false;
+
+                    currentLocationButton.disabled = false;
+
+
+                    console.error(
+                        "Geolocation error:",
+                        error
+                    );
+
+
+                    if (
+                        error.code ===
+                        error.PERMISSION_DENIED
+                    ) {
+
+                        statusElement.textContent =
+                            "Location permission denied. " +
+                            "Allow location access in your browser settings " +
+                            "or select a location on the map.";
+
+                    } else if (
+                        error.code ===
+                        error.POSITION_UNAVAILABLE
+                    ) {
+
+                        statusElement.textContent =
+                            "Your current location is unavailable. " +
+                            "Please try again or select a location on the map.";
+
+                    } else if (
+                        error.code ===
+                        error.TIMEOUT
+                    ) {
+
+                        statusElement.textContent =
+                            "Location request timed out. " +
+                            "Please try again.";
+
+                    } else {
+
+                        statusElement.textContent =
+                            "Could not get your current location. " +
+                            "Please select a location on the map.";
+                    }
+
+                },
+
+
+                // Location Options
+                {
+                    enableHighAccuracy: true,
+
+                    timeout: 15000,
+
+                    maximumAge: 0
+                }
+
+            );
+
+        }
+    );
+
+
+    // -------------------------------------------------
+    // Clear Selected Location
+    // -------------------------------------------------
+
+    clearLocationButton.addEventListener(
+        "click",
+        function () {
+
+            // Invalidate pending address requests.
+            geocodeRequestId++;
+
+
+            // Remove marker.
+            if (marker) {
+
+                map.removeLayer(marker);
+
+                marker = null;
+            }
+
+
+            // Clear coordinates.
+            latitudeInput.value = "";
+
+            longitudeInput.value = "";
+
+
+            // Clear address.
+            addressInput.value = "";
+
+
+            // Reset map.
+            map.setView(
+                defaultLocation,
+                13
+            );
+
+
+            statusElement.textContent =
+                "Location cleared. Select a location on the map.";
+
+        }
+    );
+
+
+    // -------------------------------------------------
+    // Validate Location Before Submission
+    // -------------------------------------------------
+
+    donationForm.addEventListener(
+        "submit",
+        function (event) {
+
+            const latitude =
+                latitudeInput.value.trim();
+
+            const longitude =
+                longitudeInput.value.trim();
+
+            const address =
+                addressInput.value.trim();
+
+
+            // Require coordinates.
+            if (!latitude || !longitude) {
+
+                event.preventDefault();
+
+                statusElement.textContent =
+                    "Please select your pickup location on the map.";
+
+                mapElement.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
+
+                return;
+            }
+
+
+            // Require address.
+            if (!address) {
+
+                event.preventDefault();
+
+                statusElement.textContent =
+                    "Please enter your pickup address.";
+
+                addressInput.focus();
+
+                return;
+            }
+
+
+            // Validate coordinates.
+            const latitudeNumber =
+                Number(latitude);
+
+            const longitudeNumber =
+                Number(longitude);
+
+
+            if (
+                !Number.isFinite(latitudeNumber) ||
+                !Number.isFinite(longitudeNumber) ||
+                latitudeNumber < -90 ||
+                latitudeNumber > 90 ||
+                longitudeNumber < -180 ||
+                longitudeNumber > 180
+            ) {
+
+                event.preventDefault();
+
+                statusElement.textContent =
+                    "Invalid pickup coordinates. " +
+                    "Please select your location again.";
+
+                return;
+            }
+
+        }
+    );
+
+
+    // -------------------------------------------------
+    // Fix Map Sizing After Page Loads
+    // -------------------------------------------------
+
+    window.addEventListener(
+        "load",
+        function () {
+
+            map.invalidateSize();
+
+        }
+    );
+
+
+    // Also fix map sizing after a short delay.
+    // Useful when the form is inside a hidden section.
+    setTimeout(function () {
+
+        map.invalidateSize();
+
+    }, 300);
+
+});
+</script>
+
+{% endblock %}

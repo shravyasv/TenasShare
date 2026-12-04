@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | TenasShare{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <h1>Admin Dashboard</h1>
+    <p>Manage donations and monitor food-sharing activity.</p>
+    {% include "admin/_nav.html" %}
+
+    <div class="stats-container">
+        <div class="stat-card"><h3>Total Donations</h3><p>{{ stats.total }}</p></div>
+        <div class="stat-card"><h3>Available</h3><p>{{ stats.available }}</p></div>
+        <div class="stat-card"><h3>Collected</h3><p>{{ stats.collected }}</p></div>
+        <div class="stat-card"><h3>Users</h3><p>{{ users_total }}</p></div>
+    </div>
+
+    <div class="admin-section">
+        <h2>Pending donor verification</h2>
+        {% if pending_kyc %}
+        <div class="table-container">
+            <table>
+                <thead><tr><th>Donor</th><th>Document</th><th>Submitted</th><th>Review</th></tr></thead>
+                <tbody>
+                {% for item in pending_kyc %}
+                    <tr>
+                        <td>{{ item.username }}<br>{{ item.email }}</td>
+                        <td>
+                            {{ item.legal_name }} ({{ item.document_type }})<br>
+                            <a href="{{ url_for('kyc.view_kyc_document', kyc_id=item.id) }}" target="_blank" rel="noopener">View document</a>
+                        </td>
+                        <td>{{ item.submitted_at }} UTC</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('kyc.review_kyc', kyc_id=item.id) }}" class="review-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="response_format" value="html">
+                                <input type="text" name="notes" placeholder="Notes" maxlength="300">
+                                <button type="submit" name="status" value="approved" class="btn btn-primary">Approve</button>
+                                <button type="submit" name="status" value="rejected" class="btn btn-danger">Reject</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p>No verification requests are waiting.</p>
+        {% endif %}
+    </div>
+
+    <div class="admin-section">
+        <h2>Latest donations</h2>
+        {% if donations %}
+        <div class="table-container">
+            <table>
+                <thead><tr><th>ID</th><th>Food</th><th>Donor</th><th>Quantity</th><th>Location</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for d in donations %}
+                    <tr>
+                        <td>{{ d.id }}</td><td>{{ d.food_name }}</td><td>{{ d.donor_name }}</td>
+                        <td>{{ d.quantity }}</td><td>{{ d.location }}</td>
+                        <td><span class="donation-status status-{{ d.status }}">{{ d.status|replace('_',' ')|capitalize }}</span></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p>No donations yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

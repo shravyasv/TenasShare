@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Alerts | TenasShare{% endblock %}
+
+{% block content %}
+<section class="my-donations-page">
+    <div class="my-donations-header">
+        <span class="form-tag">UPDATES</span>
+        <h1>Alerts</h1>
+        <p>Updates about your donations, requests and verification.</p>
+    </div>
+
+    <div class="notification-list">
+        {% for item in notifications %}
+        <div class="notification {% if not item.is_read %}unread{% endif %}">
+            <strong>{{ item.title }}</strong>
+            <p>{{ item.message }}</p>
+            <small>{{ item.created_at }} UTC</small>
+        </div>
+        {% else %}
+        <div class="my-donations-empty"><h2>No alerts yet</h2></div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

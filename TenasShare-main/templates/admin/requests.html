@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Requests | Admin | TenasShare{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <h1>All requests</h1>
+    {% include "admin/_nav.html" %}
+    <div class="admin-section">
+        {% if requests %}
+        <div class="table-container">
+            <table>
+                <thead><tr><th>ID</th><th>Food</th><th>Donor</th><th>Receiver</th><th>Status</th><th>Created (UTC)</th></tr></thead>
+                <tbody>
+                {% for r in requests %}
+                    <tr>
+                        <td>{{ r.id }}</td><td>{{ r.food_name }}</td><td>{{ r.donor_name }}</td><td>{{ r.receiver_name }}</td>
+                        <td><span class="donation-status status-{{ r.status }}">{{ r.status|capitalize }}</span></td>
+                        <td>{{ r.created_at }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}<p>No requests yet.</p>{% endif %}
+    </div>
+</div>
+{% endblock %}
